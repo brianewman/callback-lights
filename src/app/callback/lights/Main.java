@@ -211,12 +211,14 @@ public class Main extends Activity {
   // ---- front screen: what is chosen here the helper gives to the phone's home screen ----
 
   Front front = new Front();
-  static final int WEATHER = 5; // its row, the last one
+  static final int MUSIC = 5, WEATHER = 6; // their rows, the last ones
 
   /** A helper before 2.0 knows nothing of it. */
   boolean frontReady() { return Events.helper(this) && !Front.done(this).isEmpty(); }
 
-  void frontPage(int row) { front = Front.load(this); screen = FRONT; sel = row; view.invalidate(); }
+  boolean volumeFirst;
+
+  void frontPage(int row) { front = Front.load(this); volumeFirst = front.music == 1; screen = FRONT; sel = row; view.invalidate(); }
 
   /** Left and right on a row; OK too, but on Weather that leads to the cities. */
   void tune(int i, int d) {
@@ -225,6 +227,12 @@ public class Main extends Activity {
     else if (i == 2) front.mine = !front.mine;
     else if (i == 3) front.hidden = !front.hidden;
     else if (i == 4) front.dark = !front.dark;
+    else if (i == MUSIC) { // round and round, and hidden is always the last one, whichever of the others was there at first
+      int[] order = volumeFirst ? new int[]{1, 0, 2} : new int[]{0, 1, 2};
+      int at = 0;
+      while (order[at] != front.music) at++;
+      front.music = order[(at + d + 3) % 3];
+    }
     else if (front.city.isEmpty()) { cities(); return; }
     else front.turn(d);
     keep();
@@ -263,7 +271,7 @@ public class Main extends Activity {
     {"message", "Messages, missed calls", "Volume down: clear it.", "It asks first: down again is", "yes, up is no."},
     {"call", "Calls", "Who is calling, also from", "WhatsApp and other apps.", "Open the phone to answer."},
     {"alarm", "Alarm", "When it rings, volume up or", "down snoozes it. You set it", "in the phone's own Clock."},
-    {"music", "Music", "Volume up: next song.", "Volume down: song before.", "Held a moment: other pages."},
+    {"music", "Music", "Volume keys: next song, song", "before. Held: other pages.", "Or the volume: see Music."},
     {"weather", "Weather", "Your cities, after the clock", "and the alarm. Pick them on", "the Weather row, up to three."},
     {"charge", "Charging, low battery", "Comes by itself when you", "plug in, and when 15 % or", "less is left."}};
 
@@ -779,8 +787,9 @@ public class Main extends Activity {
         boolean old = f.on && f.old(m), failed = f.gaveUp(m), on = f.on && !failed;
         waits = Front.file(m).exists() && !done.endsWith(" " + f.id);
         String[][] rows = {{"Front screen", on ? "On" : "Off"}, {"Signal, Wi-Fi", f.plain ? "Hidden" : "Shown"}, {"Apps", f.mine ? "My apps" : "All"}, {"Names", f.hidden ? "Hidden" : "Shown"},
-          {"New message", f.dark ? "Stays dark" : "Lights up"}, {"Weather", city.isEmpty() ? "Off" : city}};
-        for (int i = 0; i < rows.length; i++) option(c, i, 42 + i * 37, 37, rows[i][0], rows[i][1]);
+          {"New message", f.dark ? "Stays dark" : "Lights up"},
+          {"Music", new String[]{"Keys: songs", "Keys: volume", "Hidden"}[f.music]}, {"Weather", city.isEmpty() ? "Off" : city}};
+        for (int i = 0; i < rows.length; i++) option(c, i, 42 + i * 32.5f, 32.5f, rows[i][0], rows[i][1]);
         String[][] words = {
           old ? new String[]{"Update Sailfish OS first:", "Settings, System, Sailfish", "OS updates. Yours is too old", "to show this. Then turn it", "on here again."}
             : failed ? new String[]{"It turned itself off: the", "phone's home screen had", "trouble with it. Turn it on", "to try once more."}
@@ -791,11 +800,15 @@ public class Main extends Activity {
           {"All: every app shows.", "My apps: only those with", "lights on in Notifications,", "so no news you don't need.", "Calls always show."},
           {"Shown: who wrote.", "Hidden: only the app and", "how many, so nobody", "reads names from your", "closed phone."},
           {"Lights up: the closed phone", "shows it for ten seconds, but", "not in quiet hours.", "Stays dark: you see it when", "you press a volume key."},
+          m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
+            : f.music == 2 ? new String[]{"Hidden: no page for music.", "The volume keys turn the", "pages, as always."}
+            : f.music == 1 ? new String[]{"The volume keys make it", "louder or quieter, and", "nothing else. Messages still", "show when they come."}
+            : new String[]{"Press a volume key: next", "song or the one before.", "Hold it: the other pages."},
           f.places.isEmpty() ? new String[]{"Press OK to pick your city.", "The forecast is from", "open-meteo.com, once an", "hour at most.", "Off: nothing is asked."}
             : city.isEmpty() ? new String[]{"Off: nothing is asked.", "Left, right: your cities.", "OK: add or remove one."}
             : new String[]{"Left, right: your cities, or", "Off. OK: add or remove one.", on ? "Close the phone now and" : "Turn on the front screen", on ? "this city shows first." : "above to see it there.", "From open-meteo.com."}};
         String clock = f.plain ? "plain" : "clock";
-        String[] pictures = {clock, clock, f.mine ? "message" : "news", f.hidden ? "hidden" : "message", f.dark ? null : f.hidden ? "hidden" : "message", "weather"};
+        String[] pictures = {clock, clock, f.mine ? "message" : "news", f.hidden ? "hidden" : "message", f.dark ? null : f.hidden ? "hidden" : "message", new String[]{"music", "volume", clock}[f.music], "weather"};
         int at = Math.min(m.sel, WEATHER);
         preview(c, 274, pictures[at], at == WEATHER ? city : "", on && (at != WEATHER || !city.isEmpty()));
         for (int i = 0; i < words[at].length; i++) text(c, words[at][i], TEXT, 289 + i * 21, 16, GREY, Paint.Align.LEFT, 198);

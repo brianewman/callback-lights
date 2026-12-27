@@ -49,6 +49,7 @@ const call = c => D.news(c, 'call', t, D.newsLines('call', 'Mia', 'WhatsApp'), 0
 const music = c => D.music(c, t, D.musicLines('Last Ninja 2', 'Matt Gray'), 0, 0);
 page('call', call);
 page('music', music);
+page('volume', c => D.music(c, t, D.musicLines('Last Ninja 2', 'Matt Gray'), 0, 0, 7, 11));
 page('alarm', c => D.alarm(c, 7, 0, 'ALARM', true));
 page('charge', c => { // as in DotsCharge.qml
   D.board(c); D.dotsMid(c, D.BIG, '79', 8, D.WHITE, 23.5); D.dotsMid(c, D.SMALL, '%', 22, D.WHITE, 23.5); D.dotsMid(c, D.SMALL, '18:40', 32, D.WHITE);

@@ -4,6 +4,15 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.0.10 (2026-12-27): Music your way, and unread lights come back
+
+### New
+- **Front screen, Music**: choose what the volume keys do while music plays on the closed phone. **Keys: songs** changes the song, as before. **Keys: volume** makes it louder or quieter, with a bar on the front screen. **Hidden** leaves the music page out.
+
+### Fixed
+- **A light on "until read" comes back** when a newer one has ended, for as long as its message is unread.
+- **Changing the song no longer changes the volume too** on the closed phone.
+
 ## 2.0.9 (2026-12-27): The lights keep moving
 
 ### Fixed

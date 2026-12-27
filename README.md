@@ -150,6 +150,7 @@ With the phone closed, the volume keys do this (**Help** on the Front screen pag
 | Clock, weather and other pages | next page | previous page |
 | Message or missed call | next page | asks **CLEAR?** Volume down again clears it, volume up or waiting keeps it |
 | Music | next song, held: next page | previous song, held: previous page |
+| Music, with **Keys: volume** | louder, held: goes on | quieter, held: goes on |
 | Alarm | snooze | snooze |
 
 In Lights you choose:
@@ -158,6 +159,7 @@ In Lights you choose:
 - **Apps**: all of them, or **My apps**, only those whose lights are on in Notifications. That keeps out news you don't need. Calls always show
 - **Names**: shown, or hidden, so that only the app and the number of messages can be read from the closed phone. The text of a message never shows
 - **New message**: lights the closed phone for about ten seconds, or stays dark until you press a volume key. In quiet hours, and while the phone is set to **Do not disturb**, it always stays dark
+- **Music**: on its page the volume keys change the song, or only the volume. Hidden: no page for music, and the volume keys turn the pages. The volume goes no higher than the level from which the phone warns about loud music, until you have accepted that warning on the open phone
 - **Weather**: up to three cities, or off. Left and right on that row pick the city that shows first, OK adds and removes cities. Close the phone while you are on that row and the front screen starts with that city; after that it starts with the clock again. The page after the clock is the next alarm, if one is set, and then come the cities
 
 What Android itself keeps silent, such as a muted chat, does not show there, and neither does what stays for as long as an app runs, such as a VPN. The lights leave those out too.
@@ -221,7 +223,7 @@ The system announces an SMS together with its text, so the text does pass throug
 
 - Tested on one phone, with Sailfish OS 5.3.0.27. A system update may break it. The front screen needs a recent Sailfish OS: if Lights says *Update Sailfish OS first*, do that under Settings, System, Sailfish OS updates, then turn it on again.
 - Calls, missed calls and SMS have been tested with simulated events, not yet with a SIM card.
-- One thing plays at a time and the newest wins. If a message interrupts a light that was on "until read", that light does not come back. Charging does.
+- One thing plays at a time and the newest wins. A light that was on "until read" comes back when the newer one has ended, and so does charging. If several wait, the newest of them shows.
 - The helper keeps the closed phone awake while the lights move, or until a light with a set time has ended. Without the helper the phone falls asleep after about ten seconds, and the lights stand still until it wakes up.
 - "Until read" moves for ten minutes, then stays lit, to spare the battery. For SMS it ends when the phone is unlocked.
 - Battery: in a 17 hour test Lights used about 9 seconds of CPU time in all. See the [battery test](docs/battery.md). The front screen is newer and has [its own test](docs/battery.md#the-front-screen): it draws only while the outer screen is lit, about ten seconds at a time, and 100 looks use about 1.5 % of the battery, much like the phone's own front screen.

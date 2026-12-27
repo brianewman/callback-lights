@@ -379,19 +379,29 @@ function face(ctx, time, level, colon, n) {
 
 // ---------- the music page ----------
 // from: the first line shown of a song too long even so
-function music(ctx, time, lines, from, skip) {
+var SPEAKER = ["..#", "###", "###", "###", "..#"]
+// loud: the volume instead of the three signs, out of most; -1 or nothing: the signs
+function music(ctx, time, lines, from, skip, loud, most) {
     board(ctx)
     dotsMid(ctx, SMALL, clock(time), 1, WHITE)
     var back = []
     for (var r = 0; r < 5; r++) back.push(NEXT[r].split("").reverse().join(""))
-    picture(ctx, back, 3, 8, skip < 0 ? YELLOW : GREY)
-    picture(ctx, PLAY, 13, 8, GREEN)
-    picture(ctx, NEXT, 21, 8, skip > 0 ? YELLOW : GREY)
+    if (loud >= 0 && most > 0) {
+        picture(ctx, SPEAKER, 2, 8, WHITE)
+        for (var i = 0, lit = loud ? Math.max(1, Math.round(loud / most * 22)) : 0; i < 22; i++) {
+            ctx.fillStyle = i < lit ? YELLOW : "#3a3a3a"
+            for (r = 9; r < 12; r++) dot(ctx, 6 + i, r)
+        }
+    } else {
+        picture(ctx, back, 3, 8, skip < 0 ? YELLOW : GREY)
+        picture(ctx, PLAY, 13, 8, GREEN)
+        picture(ctx, NEXT, 21, 8, skip > 0 ? YELLOW : GREY)
+    }
     ctx.fillStyle = "#000000"
     ctx.fillRect(0, 56, 128, 104)
     var show = lines.song.slice(from, from + lines.room), n = show.length + lines.band.length
     var y = 66 + Math.floor((90 - (n * 18 + (lines.band.length ? 4 : 0) - 8)) / 2)
-    for (var i = 0; i < n; i++) {
+    for (i = 0; i < n; i++) {
         var isBand = i >= show.length, w = word(isBand ? lines.band[i - show.length] : show[i])
         if (i === show.length) y += 4
         ctx.fillStyle = isBand ? BLUE : WHITE

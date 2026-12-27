@@ -4,8 +4,10 @@ import android.content.Context;
 import android.os.*;
 import android.util.Log;
 import java.io.*;
+import java.util.*;
 
-/** Drives the five lights. One thing plays at a time; the newest wins, except that nothing interrupts a ringing call. */
+/** Drives the five lights. One thing plays at a time; the newest wins, except that nothing interrupts a ringing call.
+ *  What was to last until read comes back when the newer one has ended. */
 class Player {
   static final String FILE = "/sys/class/leds/aw91xxx_led/dim";
   /** After this long an "until read" rule stops moving and just stays lit, so the phone can sleep. */
@@ -26,6 +28,33 @@ class Player {
   static volatile long start;
   static long end;
 
+  /** Interrupted, or came during a call, and not read yet: newest last. Only for the lights' own thread. */
+  static final Map<String, Waiting> waiting = new LinkedHashMap<>();
+  static class Waiting {
+    final Rule rule; final long start, end;
+    Waiting(Rule r, long s, long e) { rule = r; start = s; end = e; }
+  }
+
+  static void wait(String k, Rule r, long start, long end) {
+    if (r.time != Rule.UNTIL_READ || k.equals(AMBIENT) || k.equals("test")) return;
+    waiting.remove(k); waiting.put(k, new Waiting(r, start, end));
+    if (waiting.size() > 20) waiting.remove(waiting.keySet().iterator().next());
+  }
+
+  /** The newest one that waits goes on where it would be by now: its ten minutes of moving do not begin anew. */
+  static boolean back() {
+    while (!waiting.isEmpty()) {
+      String k = null;
+      for (String w : waiting.keySet()) k = w;
+      Waiting w = waiting.remove(k);
+      if (SystemClock.elapsedRealtime() >= w.end || Rule.untilQuiet(app) == 0) continue;
+      start = w.start; key = k;
+      begin(w.rule, k, w.end - w.start, -1);
+      return true;
+    }
+    return false;
+  }
+
   /** key names what is playing: a notification's key, an event, or "test". */
   static void play(Context c, Rule r, String k) {
     boolean test = k.equals("test");
@@ -33,10 +62,13 @@ class Player {
     if (quiet == 0 || r.lamps == 0 || !r.on && !test) return;
     app = c.getApplicationContext();
     h.post(() -> {
-      if (Events.CALL.equals(key) && !k.equals(Events.CALL)) return;
-      start = SystemClock.elapsedRealtime(); key = k;
+      long t = SystemClock.elapsedRealtime();
       // A low battery is not worth draining further.
       long open = test ? 15000 : k.equals(Events.LOW) ? MOVE_MAX : FOREVER;
+      if (Events.CALL.equals(key) && !k.equals(Events.CALL)) { wait(k, r, t, t + (quiet > 0 ? Math.min(open, quiet) : open)); return; }
+      if (key != null && !key.equals(k)) wait(key, rule, start, end);
+      waiting.remove(k);
+      start = t; key = k;
       begin(r, k, r.time != Rule.UNTIL_READ ? Rule.SECONDS[r.time] * 1000L : open, quiet);
     });
   }
@@ -48,7 +80,8 @@ class Player {
     if (lock == null) { lock = app.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lights:play"); lock.setReferenceCounted(false); }
     if (lock.isHeld()) lock.release();
     // Steady until read needs nobody awake.
-    long busy = k.equals(AMBIENT) || r.mode == 0 && total > MOVE_MAX ? 0 : Math.min(total, MOVE_MAX) + 1000;
+    long left = Math.min(end, start + MOVE_MAX) - SystemClock.elapsedRealtime();
+    long busy = k.equals(AMBIENT) || r.mode == 0 && total > MOVE_MAX || left <= 0 ? 0 : left + 1000;
     if (busy > 0) lock.acquire(busy);
     else if (k.equals(AMBIENT) && r.mode != 0) lock.acquire();
     awake(busy);
@@ -67,12 +100,12 @@ class Player {
   }
 
   static void stop(String k) {
-    h.post(() -> { if (k.equals(key)) off(); });
+    h.post(() -> { waiting.remove(k); if (k.equals(key)) off(); });
   }
 
   /** Ends this one if it was to last until read. */
   static void read(String k) {
-    h.post(() -> { if (k.equals(key) && rule.time == Rule.UNTIL_READ) off(); });
+    h.post(() -> { waiting.remove(k); if (k.equals(key) && rule.time == Rule.UNTIL_READ) off(); });
   }
 
   /** What to show while charging; null for nothing. */
@@ -99,7 +132,7 @@ class Player {
     if (lock != null && lock.isHeld()) lock.release();
     awake(0);
     Log.i("Lights", "off");
-    resume();
+    if (!back()) resume();
   }
 
   static void tick() {

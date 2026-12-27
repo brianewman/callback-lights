@@ -13,6 +13,9 @@ import org.json.*;
 class Front {
   /** plain: the clock without the mobile signal and Wi-Fi. mine: only apps with lights on. dark: a new message does not light the closed phone. */
   boolean on, plain, mine, hidden, dark;
+  /** The music page: the volume keys change the song or the volume there, or it does not show. */
+  static final String[] MUSIC = {"songs", "volume", "hidden"};
+  int music;
   /** Name|latitude|longitude, and |F where Fahrenheit is usual: the city that shows first. Without weather place is empty; city stays, to come back to. */
   String place = "", city = "", apps = "all", quiet = "", id = "";
   /** All cities, in the order they were added, and the country of each. Every one is a page of the front screen, so not many. */
@@ -33,6 +36,7 @@ class Front {
           case "apps": f.apps = v; f.mine = !v.equals("all"); break;
           case "names": f.hidden = v.equals("hidden"); break;
           case "message": f.dark = v.equals("dark"); break;
+          case "music": f.music = Math.max(0, Arrays.asList(MUSIC).indexOf(v)); break;
           case "quiet": f.quiet = v; break;
           case "place": f.place = v; break;
           case "city": f.city = v; break;
@@ -54,7 +58,7 @@ class Front {
     File f = new File(c.getFilesDir(), "front.new");
     try (FileWriter w = new FileWriter(f)) {
       w.write("id=" + id + "\nview=" + (on ? "on" : "off") + "\nsignal=" + (plain ? "hidden" : "shown") + "\napps=" + apps + "\nnames=" + (hidden ? "hidden" : "shown")
-        + "\nmessage=" + (dark ? "dark" : "lights") + "\nquiet=" + quiet + "\nplace=" + place + "\ncity=" + city
+        + "\nmessage=" + (dark ? "dark" : "lights") + "\nmusic=" + MUSIC[music] + "\nquiet=" + quiet + "\nplace=" + place + "\ncity=" + city
         + "\nplaces=" + String.join(";", places) + "\nwhere=" + String.join(";", where.subList(0, places.size())) + "\n");
     } catch (IOException e) { return false; }
     return f.renameTo(file(c));
