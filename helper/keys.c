@@ -36,6 +36,26 @@ static void clear(void) { unlink(READY); unlink(key[0].file); unlink(key[1].file
 static void quit(int sig) { (void)sig; clear(); _exit(0); }
 static void make(const char *file) { int f = open(file, O_CREAT | O_WRONLY | O_CLOEXEC, 0644); if (f >= 0) close(f); }
 
+// The app's own request to keep the phone awake does not reach the Sailfish side: the closed phone fell asleep
+// after ten seconds, and the lights stood still. "awake" in its folder says for how many ms they still need it,
+// 0 when they are done. Never longer than the app moves them, and it ends by itself.
+static void stay(const char *dir)
+{
+    char s[64] = "";
+    int d = open(dir, O_PATH | O_DIRECTORY | O_CLOEXEC), f = openat(d, "awake", O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    if (d >= 0) close(d);
+    if (f < 0) return;
+    int n = read(f, s, sizeof s - 1);
+    close(f);
+    if (n <= 0 || *s < '0' || *s > '9') return;     // being written: there will be another line
+    long long ms = atoll(s);
+    if (ms > 602000) ms = 602000;
+    if (ms > 0) snprintf(s, sizeof s, "callback-lights-play %lld000000", ms);
+    else strcpy(s, "callback-lights-play");
+    f = open(ms > 0 ? "/sys/power/wake_lock" : "/sys/power/wake_unlock", O_WRONLY | O_CLOEXEC);
+    if (f >= 0) { if (write(f, s, strlen(s)) < 0) { } close(f); }    // nothing to let go of is no harm
+}
+
 static int bell(const char *dir, const char *pipe)
 {
     static const char *const saved[] = { "front", "show", "wifi-ipv6", "blue-light", "sound", "keypad-light", "battery-ask" };
@@ -48,6 +68,7 @@ static int bell(const char *dir, const char *pipe)
         for (char *p = buf; p < buf + n; p += sizeof(struct inotify_event) + ((struct inotify_event *)p)->len) {
             struct inotify_event *e = (struct inotify_event *)p;
             if (e->mask & IN_IGNORED) return 0;     // the folder is gone, with the app
+            if (e->len && !strcmp(e->name, "awake")) stay(dir);
             for (unsigned i = 0; e->len && i < sizeof saved / sizeof *saved; i++) ring |= !strcmp(e->name, saved[i]);
         }
         if (ring && write(out, "\n", 1) < 0) { }     // full: it has enough to read already

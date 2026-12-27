@@ -222,6 +222,7 @@ The system announces an SMS together with its text, so the text does pass throug
 - Tested on one phone, with Sailfish OS 5.3.0.27. A system update may break it. The front screen needs a recent Sailfish OS: if Lights says *Update Sailfish OS first*, do that under Settings, System, Sailfish OS updates, then turn it on again.
 - Calls, missed calls and SMS have been tested with simulated events, not yet with a SIM card.
 - One thing plays at a time and the newest wins. If a message interrupts a light that was on "until read", that light does not come back. Charging does.
+- The helper keeps the closed phone awake while the lights move, or until a light with a set time has ended. Without the helper the phone falls asleep after about ten seconds, and the lights stand still until it wakes up.
 - "Until read" moves for ten minutes, then stays lit, to spare the battery. For SMS it ends when the phone is unlocked.
 - Battery: in a 17 hour test Lights used about 9 seconds of CPU time in all. See the [battery test](docs/battery.md). The front screen is newer and has [its own test](docs/battery.md#the-front-screen): it draws only while the outer screen is lit, about ten seconds at a time, and 100 looks use about 1.5 % of the battery, much like the phone's own front screen.
 

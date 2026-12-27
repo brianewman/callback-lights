@@ -47,10 +47,23 @@ class Player {
     rule = r; end = start + total;
     if (lock == null) { lock = app.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lights:play"); lock.setReferenceCounted(false); }
     if (lock.isHeld()) lock.release();
-    if (!k.equals(AMBIENT)) lock.acquire(Math.min(total, MOVE_MAX) + 2000);
-    else if (r.mode != 0) lock.acquire();
+    // Steady until read needs nobody awake.
+    long busy = k.equals(AMBIENT) || r.mode == 0 && total > MOVE_MAX ? 0 : Math.min(total, MOVE_MAX) + 1000;
+    if (busy > 0) lock.acquire(busy);
+    else if (k.equals(AMBIENT) && r.mode != 0) lock.acquire();
+    awake(busy);
     Log.i("Lights", "play " + (k.contains("|") ? k.split("\\|")[1] : k) + " lamps=" + r.lamps + " mode=" + r.mode + " ms=" + total);
     tick();
+  }
+
+  static long asked;
+
+  /** The lock above does not keep the phone itself awake, only Android: the helper does it for as many ms. */
+  static void awake(long ms) {
+    if (ms == 0 && asked == 0 || !Events.helper(app)) return;
+    asked = ms;
+    try (FileOutputStream f = new FileOutputStream(new File(app.getFilesDir(), "awake"))) { f.write((ms + "\n").getBytes()); }
+    catch (IOException e) { Log.e("Lights", "awake: " + e); }
   }
 
   static void stop(String k) {
@@ -84,6 +97,7 @@ class Player {
     for (int i = 0; i < 5; i++) set(i, 0);
     key = null;
     if (lock != null && lock.isHeld()) lock.release();
+    awake(0);
     Log.i("Lights", "off");
     resume();
   }
@@ -93,7 +107,7 @@ class Player {
     if (t >= end) { off(); return; }
     boolean tired = t - start > MOVE_MAX && !AMBIENT.equals(key), still = rule.mode == 0 || tired;
     for (int i = 0; i < 5; i++) set(i, Math.round(LEVEL[rule.level] * (still ? rule.has(i) ? 1 : 0 : rule.glow(i, t - start))));
-    if (tired && lock.isHeld()) lock.release();
+    if (tired) { if (lock.isHeld()) lock.release(); awake(0); }
     h.postDelayed(TICK, still ? Math.min(end - t, 60000) : 40);
   }
 

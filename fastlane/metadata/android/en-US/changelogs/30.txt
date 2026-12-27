@@ -1,0 +1,1 @@
+Blinking and fading lights no longer stand still on the closed phone after about ten seconds. It needs the helper.

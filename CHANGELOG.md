@@ -4,6 +4,11 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.0.9 (2026-12-27): The lights keep moving
+
+### Fixed
+- **On the closed phone, off the charger, blinking and fading lights stood still after about ten seconds**, because the phone fell asleep. The helper now keeps it awake while they move, for ten minutes at most, and lets it sleep as soon as they end.
+
 ## 2.0.8 (2026-12-24): Keypad light Off stays off
 
 ### Fixed
