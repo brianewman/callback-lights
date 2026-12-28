@@ -473,6 +473,8 @@ function skyPicture(ctx, code, day, step) {
     }
 }
 var MINUS = ["....","....","....","....","....","####","####"], DEGREE = [".##.","#..#","#..#",".##."]
+// Before the name of a town that was found by the phone's location
+var PIN = [".###.","#####","##.##","#####",".###.",".###.","..#.."]
 function weather(ctx, w, step) {
     board(ctx)
     skyPicture(ctx, w.code, w.day, step)
@@ -482,15 +484,31 @@ function weather(ctx, w, step) {
     picture(ctx, DEGREE, x + wide(BIG, v) + 1, 18, WHITE)
     ctx.fillStyle = "#000000"
     ctx.fillRect(0, 122, 128, 38)
-    var name = latin(w.city), lines = word(name).width <= 64 ? [name] : wrap(name, 62)
+    var name = latin(w.city), pin = w.here ? 7 : 0, lines = word(name).width <= 64 - pin ? [name] : wrap(name, 62 - pin)
     var city = word(lines[Math.floor(step / 8) % lines.length] || "")       // one too long: its lines in turn
+    var from = Math.floor((64 - pin - city.width) / 2)
+    ctx.fillStyle = CORAL
+    for (var j = 0; pin && j < PIN.length; j++) for (var k = 0; k < 5; k++) if (PIN[j].charAt(k) === "#") ctx.fillRect((from + k) * 2, 128 + j * 2, 2, 2)
     ctx.fillStyle = BLUE
-    fine(ctx, city, Math.floor((64 - city.width) / 2), 130)
+    fine(ctx, city, from + pin, 130)
     var hi = word("\u2191" + w.high + "\u00b0"), lo = word("\u2193" + w.low + "\u00b0"), left = Math.floor((64 - hi.width - 6 - lo.width) / 2)
     ctx.fillStyle = CORAL
     fine(ctx, hi, left, 146)
     ctx.fillStyle = GREY
     fine(ctx, lo, left + hi.width + 6, 146)
+}
+
+// ---------- how long the lights being tried out stay on ----------
+function countdown(ctx, left) {
+    board(ctx)
+    dotsMid(ctx, BIG, String(left), 9, WHITE)
+    ctx.fillStyle = YELLOW
+    for (var i = 0; i < Math.min(left, 10); i++) for (var r = 25; r < 27; r++) { dot(ctx, 1 + i * 3, r); dot(ctx, 2 + i * 3, r) }
+    ctx.fillStyle = "#000000"
+    ctx.fillRect(0, 122, 128, 38)
+    var w = word("LIGHTS")
+    ctx.fillStyle = BLUE
+    fine(ctx, w, Math.floor((64 - w.width) / 2), 134)
 }
 
 // ---------- news: messages, missed calls, a call from a long name ----------

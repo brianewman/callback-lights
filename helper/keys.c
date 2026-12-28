@@ -58,15 +58,17 @@ static void stay(const char *dir)
 
 static int bell(const char *dir, const char *pipe)
 {
-    static const char *const saved[] = { "front", "show", "wifi-ipv6", "blue-light", "sound", "keypad-light", "battery-ask" };
+    static const char *const saved[] = { "front", "show", "wifi-ipv6", "blue-light", "sound", "keypad-light", "keys", "trying", "battery-ask" };
     int in = inotify_init1(IN_CLOEXEC), out = open(pipe, O_RDWR | O_NONBLOCK | O_CLOEXEC);
     if (in < 0 || out < 0 || inotify_add_watch(in, dir, IN_CLOSE_WRITE | IN_MOVED_TO | IN_ONLYDIR) < 0) return 1;
+    int tile = inotify_add_watch(in, "/run/callback-lights-tile", IN_CLOSE_WRITE | IN_ONLYDIR);    // chosen in the top menu
     for (;;) {
         char buf[4096] __attribute__((aligned(8)));
         int n = read(in, buf, sizeof buf), ring = 0;
         if (n <= 0) return 1;
         for (char *p = buf; p < buf + n; p += sizeof(struct inotify_event) + ((struct inotify_event *)p)->len) {
             struct inotify_event *e = (struct inotify_event *)p;
+            if (tile >= 0 && e->wd == tile) { ring |= !(e->mask & IN_IGNORED); continue; }
             if (e->mask & IN_IGNORED) return 0;     // the folder is gone, with the app
             if (e->len && !strcmp(e->name, "awake")) stay(dir);
             for (unsigned i = 0; e->len && i < sizeof saved / sizeof *saved; i++) ring |= !strcmp(e->name, saved[i]);
@@ -91,9 +93,14 @@ static int bell(const char *dir, const char *pipe)
 #define EARLY 120000LL          // waking up takes this long at most, nearly always
 #define SHOW 4000000000LL
 #define WAKE "callback-lights-dim"
+// The keys go with the five lights while the phone is shut. ALONG says how: "MODE HALF FROM UNTIL", 0 steady,
+// 1 blinking, 2 fading, how long half of a round is, since when and until when, in ms since the phone started.
+#define ALONG "/run/callback-lights-along"
+#define ALONG_WAKE "callback-lights-along"
+#define ALONG_MOST 60000        // ms
 
 static int light, pins;
-static volatile sig_atomic_t showing;
+static volatile sig_atomic_t showing, lent;     // on by this program and not by the phone
 
 static void put(int f, const char *s) { if (write(f, s, strlen(s)) < 0) { } }
 static void put_in(const char *file, const char *s) { int f = open(file, O_WRONLY | O_CLOEXEC); if (f >= 0) { put(f, s); close(f); } }
@@ -103,7 +110,7 @@ static long long now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &
 // Does one of the two and says when it happened, which is near the end of the call
 static long long at(void (*turn)(void)) { long long a = now(); turn(); return a + (now() - a) * 3 / 4; }
 static struct timespec in_time(long long ns) { struct timespec t = { ns / 1000000000LL, ns % 1000000000LL }; return t; }
-static void dim_quit(int sig) { (void)sig; if (showing) put(light, "0"); give(); _exit(0); }
+static void dim_quit(int sig) { (void)sig; if (showing || lent) { take(); put(light, "0"); } give(); _exit(0); }
 
 // Only where the light is on the pin that is meant here
 static int known(void)
@@ -129,24 +136,127 @@ static int just_now(const char *s)
 }
 
 // What happened since the last look: SWITCHED = someone switched the light, CHOSEN = FILE was written
-enum { SWITCHED = 1, CHOSEN = 2, LOOK = 4 };
+enum { SWITCHED = 1, CHOSEN = 2, LOOK = 4, GO = 8 };
+static int w_along = -1;
 static int news(int in, int w_light)
 {
     char buf[2048] __attribute__((aligned(8)));
     int n, what = 0;
     while ((n = read(in, buf, sizeof buf)) > 0)
         for (char *p = buf; p < buf + n; p += sizeof(struct inotify_event) + ((struct inotify_event *)p)->len)
-            what |= ((struct inotify_event *)p)->wd == w_light ? SWITCHED : CHOSEN;
+            {
+            int wd = ((struct inotify_event *)p)->wd;
+            what |= wd == w_light ? SWITCHED : wd == w_along ? GO : CHOSEN;
+        }
     return what;
+}
+
+static long long since_start(void) { struct timespec t; clock_gettime(CLOCK_BOOTTIME, &t); return t.tv_sec * 1000LL + t.tv_nsec / 1000000; }
+
+// The switch that tells whether the phone is shut
+static int lid(void)
+{
+    char name[32];
+    for (int i = 0; i < 32; i++) {
+        unsigned char has[(SW_MAX + 8) / 8] = { 0 };
+        snprintf(name, sizeof name, "/dev/input/event%d", i);
+        int f = open(name, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+        if (f < 0) continue;
+        if (ioctl(f, EVIOCGBIT(EV_SW, sizeof has), has) > 0 && HAS(has, SW_LID)) return f;
+        close(f);
+    }
+    return -1;
+}
+static int shut(int f)
+{
+    unsigned char is[(SW_MAX + 8) / 8] = { 0 };
+    char skip[1024] __attribute__((aligned(8)));
+    while (read(f, skip, sizeof skip) > 0) { }
+    return ioctl(f, EVIOCGSW(sizeof is), is) >= 0 && HAS(is, SW_LID);
+}
+
+// Plays what ALONG says, at full, and gives back what else happened meanwhile. The switch stays on for as long as
+// this takes and only the pin goes back and forth. Afterwards the pin is taken, and the light is as the phone wants it.
+static int along(int in, int w_light)
+{
+    long long half = 1, from = 0, until = 0, t;
+    int mode = 0, what = GO, all = 0, mine = 0, quick = -1, f = lid();
+    char theirs = '0', c;
+    struct pollfd wait[2] = { { in, POLLIN, 0 }, { f, POLLIN, 0 } };
+    while (f >= 0 && shut(f)) {
+        t = since_start();
+        if (what & GO) {
+            char s[96] = "";
+            int a = open(ALONG, O_RDONLY | O_CLOEXEC);
+            if (a >= 0) { if (read(a, s, sizeof s - 1) < 0) { } close(a); }
+            // One from before a restart does not count
+            if (sscanf(s, "%d %lld %lld %lld", &mode, &half, &from, &until) != 4 || half < 50 || half > 60000 || from > t + 1000 || until > t + ALONG_MOST) break;
+        }
+        if (t >= until) break;
+        if (!mine || what & SWITCHED) {     // the phone switched it: remembered for later
+            if (pread(light, &c, 1, 0) == 1) theirs = c;
+            if (!mine) {
+                char s[64];
+                snprintf(s, sizeof s, ALONG_WAKE " %lld000000", until - t + 1000);
+                put_in("/sys/power/wake_lock", s);
+                take();
+            }
+            lent = theirs != '1';
+            if (lent) put(light, "1");
+            what = news(in, w_light) & ~SWITCHED;
+            mine = 1; all |= what;
+            if (what) continue;
+        }
+        long long gone = t > from ? t - from : 0, left = until - t;
+        struct timespec nap = in_time(0);
+        if (mode == 2) {
+            // 0 to 1 and back, as the lights do it; for the eye it is even when squared
+            double x = (double)(gone % (2 * half)) / half, y = x < 1 ? x : 2 - x;
+            y = y * y * (3 - 2 * y); y *= y;
+            if (quick < 0) { int us = 100; quick = open("/dev/cpu_dma_latency", O_WRONLY | O_CLOEXEC); if (quick >= 0 && write(quick, &us, sizeof us) < 0) { } }
+            long long begin = now(), share = TURN * y;
+            if (share > TURN / 200) {
+                begin = at(give);
+                if (share < TURN - EARLY) {
+                    if (share > 3 * EARLY) { struct timespec d = in_time(begin + share - EARLY); clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &d, 0); }
+                    while (now() < begin + share) { }
+                    take();
+                }
+            } else take();
+            long long rest = begin + TURN - now();
+            nap = in_time(rest > 0 ? rest : 0);
+        } else {
+            if (quick >= 0) { close(quick); quick = -1; }
+            if (mode == 1 && gone / half % 2) take(); else give();
+            if (mode == 1 && half - gone % half < left) left = half - gone % half;
+            nap = in_time(left * 1000000);
+        }
+        what = ppoll(wait, 2, &nap, 0) > 0 ? news(in, w_light) : 0;
+        all |= what;
+    }
+    if (quick >= 0) close(quick);
+    if (mine) {
+        take();
+        what = news(in, w_light); all |= what;
+        if (what & SWITCHED && pread(light, &c, 1, 0) == 1) theirs = c;
+        if (theirs != '1') { put(light, "0"); all |= news(in, w_light); }
+        lent = 0;
+        put_in("/sys/power/wake_unlock", ALONG_WAKE);
+    }
+    if (f >= 0) close(f);
+    return (all & ~(SWITCHED | GO)) | LOOK;
 }
 
 static int dim(const char *file)
 {
     int in = inotify_init1(IN_CLOEXEC | IN_NONBLOCK), quick = -1, percent = 100, on = 0, dims = 0, held = 0, turns = 0, what = CHOSEN;
     long long next = 0, owed = 0, end = 0;
+    what |= GO;     // started for it, maybe
     light = open(LIGHT, O_RDWR | O_CLOEXEC);
     pins = open(PINS, O_WRONLY | O_CLOEXEC);
     int w = inotify_add_watch(in, LIGHT, IN_MODIFY);
+    close(open(ALONG, O_CREAT | O_WRONLY | O_CLOEXEC, 0644));
+    w_along = inotify_add_watch(in, ALONG, IN_CLOSE_WRITE);
     if (light < 0 || pins < 0 || w < 0 || inotify_add_watch(in, file, IN_CLOSE_WRITE) < 0) return 1;
     signal(SIGTERM, dim_quit);
     signal(SIGINT, dim_quit);
@@ -156,6 +266,13 @@ static int dim(const char *file)
     mlockall(MCL_CURRENT | MCL_FUTURE);
     struct pollfd wait = { in, POLLIN, 0 };
     for (;;) {
+        if (what & GO) {
+            if (quick >= 0) close(quick);
+            quick = -1; dims = 0;
+            if (showing) { put(light, "0"); showing = 0; put_in("/sys/power/wake_unlock", WAKE); }
+            what = (what & CHOSEN) | along(in, w);
+            held = 1;       // it leaves the pin taken
+        }
         if (what) {
             int show = 0, was = dims;
             if (what & SWITCHED) showing = 0;   // the phone switched it: from now on it is the phone's again

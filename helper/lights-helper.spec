@@ -27,6 +27,11 @@ chmod 755 %{buildroot}/usr/libexec/callback-lights
 install -Dm644 %{src}/callback-lights.service %{buildroot}/usr/lib/systemd/system/callback-lights.service
 install -Dm755 %{keys} %{buildroot}/usr/libexec/callback-lights-keys
 for u in keys cable dim; do install -Dm644 %{src}/callback-lights-$u.service %{buildroot}/usr/lib/systemd/system/callback-lights-$u.service; done
+install -Dm644 %{src}/tile/KeypadLight.qml %{buildroot}/usr/share/callback-lights/KeypadLight.qml
+install -Dm644 %{src}/tile/callback-lights.json %{buildroot}/usr/share/jolla-settings/entries/callback-lights.json
+# The towns of the world for "My location" (GeoNames, geonames.org, CC BY 4.0): Name|latitude|longitude|thousands of people
+install -d %{buildroot}/usr/share/callback-lights/towns
+awk -F'|' -v d=%{buildroot}/usr/share/callback-lights/towns/ '{ n = int($2); if (n > $2) n--; print > (d n) }' %{src}/towns.txt
 install -Dm644 %{src}/lights-helper.desktop %{buildroot}/usr/share/applications/lights-helper.desktop
 install -Dm644 %{apk} %{buildroot}/usr/share/callback-lights/lights.apk
 for s in 86 108 128 172; do install -Dm644 %{src}/icons/$s.png %{buildroot}/usr/share/icons/hicolor/${s}x$s/apps/lights-helper-gear.png; done
@@ -90,6 +95,9 @@ systemctl daemon-reload || :
 %dir /usr/share/callback-lights
 /usr/share/callback-lights/lights.apk
 /usr/share/callback-lights/front-*
+/usr/share/callback-lights/KeypadLight.qml
+/usr/share/callback-lights/towns
+/usr/share/jolla-settings/entries/callback-lights.json
 /usr/lib/systemd/system/callback-lights.service
 /usr/lib/systemd/system/callback-lights-keys.service
 /usr/lib/systemd/system/callback-lights-cable.service

@@ -6,7 +6,7 @@ Choose what the five lights on your Commodore Callback 8020 do: which colours, h
 
 <img src="docs/list.png" width="240" alt="The list: WhatsApp with its colour, and Alex and Mia under it with their own"> <img src="docs/edit.png" width="240" alt="Settings for WhatsApp: five colours, on or off, mode, time, speed, brightness and Add a person">
 
-<img src="docs/menu.png" width="240" alt="The menu: Front screen, Notifications, Tweaks, Battery, Helper and Updates, with the version next to Updates"> <img src="docs/battery.png" width="240" alt="Battery: 30 %, charging 1.7 W, battery 34 °C"> <img src="docs/tweaks.png" width="240" alt="Tweaks: Keypad light, Sound out, IPv6 on Wi-Fi and Blue light, with a short explanation">
+<img src="docs/menu.png" width="240" alt="The menu: Front screen, Notifications, Tweaks, Battery, Helper and Updates, with the version next to Updates"> <img src="docs/battery.png" width="240" alt="Battery: 30 %, charging 1.7 W, battery 34 °C"> <img src="docs/tweaks.png" width="240" alt="Tweaks: Keypad light, Keys with lights, Sound out, IPv6 on Wi-Fi, Blue light and Colour balance, with a short explanation">
 
 ## You do not need root
 
@@ -25,7 +25,8 @@ Only an optional extra, the *helper*, runs with root rights. It is one more file
 | Turns off the phone's own blue light for chat messages (can be turned back on) | – | ✅ |
 | Front screen: clock, music, weather, messages and calls in retro dots | – | ✅ |
 | Battery: how long it lasts, what uses it, temperature | level and draw only | ✅ |
-| Tweaks: brightness of the keypad light, sound out (speaker or Bluetooth), IPv6 off on Wi-Fi, phone's blue light | – | ✅ |
+| Tweaks: Colour balance | ✅ | ✅ |
+| Tweaks: brightness of the keypad light, keys that blink along, sound out (speaker or Bluetooth), IPv6 off on Wi-Fi, phone's blue light | – | ✅ |
 | **Runs with root rights** | **No** | **Yes** |
 
 Without the helper those six rows simply don't appear in Notifications, and the phone's own lights for them keep working as before.
@@ -36,12 +37,13 @@ Without the helper those six rows simply don't appear in Notifications, and the 
 
 - Any mix of red, orange, yellow, green and blue, separately for every app
 - Own lights for a person: WhatsApp blinks green for Mia and red for Alex. With the helper, calls and SMS too
-- Steady, blink, fade or chase, with speed and brightness
+- Steady, blink, fade, chase or bounce, with speed and brightness. Chase needs two colours, bounce three
 - 5 to 60 seconds, or until you have read the message
+- Colours that are about equally bright, or as you like them (see [Colour balance](#colour-balance))
 - Quiet hours
 - Front screen, with the helper: clock, music, weather, messages and calls in retro dots on the outer screen (see [Front screen](#front-screen))
 - Battery: level, draw, charging power and temperature; with the helper also how long it lasts and what wakes the phone
-- Tweaks, with the helper: make the keypad light weaker (see [Keypad light](#keypad-light)), send sound to the speaker or Bluetooth when it gets stuck (see [Sound out](#sound-out)), turn IPv6 off on Wi-Fi (see [Battery](#battery)), or bring back the phone's own blue light
+- Tweaks, with the helper: make the keypad light weaker or let the keys blink along with the lights (see [Keypad light](#keypad-light)), send sound to the speaker or Bluetooth when it gets stuck (see [Sound out](#sound-out)), turn IPv6 off on Wi-Fi (see [Battery](#battery)), or bring back the phone's own blue light
 - Updates: off unless you turn it on; then it tells you when a new version is out
 - Works entirely from the keypad
 
@@ -71,7 +73,7 @@ There are two files. Most people need only the first.
 1. Download `lights.apk` from [Releases](../../releases/latest) and put it on the phone, for example in Downloads over USB.
 2. Open it on the phone and install it. If the phone refuses, look for **Untrusted software** in Settings and allow it.
 3. Open **Lights**. It starts with **Front screen**, **Notifications**, **Tweaks**, **Battery**, **Helper** and **Updates**, and shows its version next to Updates. Open **Notifications** and press OK. Choose **Lights** in the list, turn access on and choose **Allow**.
-4. Pick an app, pick its colours, and try them with **Test**.
+4. Pick an app, pick its colours, and try them with **Test**. Close the phone while they are on and they stay on for ten more seconds, so that you see them as they will look. With the front screen on, it counts the seconds.
 
 **For one person:** open the app in the list (or Calls, Missed call or SMS, with the helper), choose **Add a person**, allow contacts and pick who it is. Type the name on the keypad to search, as in an old text message (6 is M, 6 twice is N), or use left and right to jump from letter to letter. They start with the lights of that row, and then you change the colours. Everyone else keeps the usual ones. Groups, and people who are not in your contacts, are offered once they have written to you.
 
@@ -131,6 +133,7 @@ Remove **Lights helper** from the phone's app grid, like any other app. The phon
 
 - adds `/usr/libexec/callback-lights`, a short shell script, and a service that starts it with the phone
 - only if you turn on **Front screen**: shows its own page on the outer screen instead of the phone's, and runs two small services for it (volume keys and charger cable). Turning it off, or removing the helper, brings the phone's own back
+- adds the switch **Keypad light (Lights)** to the phone's list for the top menu. It shows there only if you turn it on
 - adds the **Lights helper** icon, which is there only so that you can remove the helper
 - switches off seven of the phone's own light patterns (incoming call, missed call, SMS, chat message, charging, battery full, battery low), so the two don't fight over the lights
 - only if you choose it on the Tweaks page: turns IPv6 off for your Wi-Fi networks. Removing the helper turns it back on for the networks in range
@@ -160,7 +163,7 @@ In Lights you choose:
 - **Names**: shown, or hidden, so that only the app and the number of messages can be read from the closed phone. The text of a message never shows
 - **New message**: lights the closed phone for about ten seconds, or stays dark until you press a volume key. In quiet hours, and while the phone is set to **Do not disturb**, it always stays dark
 - **Music**: on its page the volume keys change the song, or only the volume. Hidden: no page for music, and the volume keys turn the pages. The volume goes no higher than the level from which the phone warns about loud music, until you have accepted that warning on the open phone
-- **Weather**: up to three cities, or off. Left and right on that row pick the city that shows first, OK adds and removes cities. Close the phone while you are on that row and the front screen starts with that city; after that it starts with the clock again. The page after the clock is the next alarm, if one is set, and then come the cities
+- **Weather**: up to three cities, or off. Left and right on that row pick the city that shows first, OK adds and removes cities. **My location**, the first choice under Add a city, is the town nearest to wherever the phone is, with a small pin beside its name; it needs **Location** turned on in the phone's settings. Close the phone while you are on that row and the front screen starts with that city; after that it starts with the clock again. The page after the clock is the next alarm, if one is set, and then come the cities. An alarm set within the last minute shows first, once
 
 What Android itself keeps silent, such as a muted chat, does not show there, and neither does what stays for as long as an app runs, such as a VPN. The lights leave those out too.
 
@@ -172,7 +175,11 @@ The phone's own page also has a sign for the privacy switch; this one does not. 
 
 The page runs inside the phone's home screen. If the home screen ever kept restarting with it, or the page did not come up, after a system update for example, the helper would put the phone's own page back by itself, and start the home screen and Android again if they had stopped.
 
-Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
+Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). The list of towns for My location is from [GeoNames](https://www.geonames.org/) (CC BY 4.0), shortened to the names, places and sizes of towns with 5,000 people or more.
+
+## Colour balance
+
+The five lights of the phone are not equally strong. At the same setting blue is by far the brightest and green the weakest. Lights evens them out by itself, as measured with a camera on one phone. **Tweaks**, **Colour balance** shows how strong each colour is, for Medium brightness; Low and High follow it. All five are lit while you are there, so that you can compare them, and **Default** brings the first values back. Green is at its maximum already, so it stays a little weaker. It works without the helper.
 
 ## Sound out
 
@@ -192,6 +199,10 @@ When they light up is still up to the phone: **Settings**, **Keypad**. **Off** h
 
 There is no real dimmer in the phone. The helper switches the light off and on again 400 times a second, too fast to see, so 10 % means that it is lit for a tenth of the time. That takes 4 to 12 % of one of the phone's eight processor cores, and only while the keys are lit; the rest of the time the program sleeps. If a later version of Sailfish OS no longer allows this, Lights says so and the light is on or off, as before.
 
+**In the top menu:** open the phone's **Settings**, **Top menu**, and under **Switches** turn on **Keypad light (Lights)**. A tap on its icon then offers Off, On and Automatic, which lights the keys only where it is dark, and how bright. The phone's own switch in that list, **Keypad backlight**, has the same icon and does less, so it is best turned off.
+
+**Keys with lights**, also in Tweaks: when the lights go on and the phone is closed, the keys light up too, in the same rhythm and at full brightness, for a minute at most. Not for charging or a low battery, and not in quiet hours. It is off until you turn it on. How much battery it uses has not been measured.
+
 ## Battery
 
 Some home routers check on every phone over IPv6 every few seconds. Each check wakes the phone up, so it never really sleeps. On the phone this was made on, the router woke it about 12 times a minute, and the battery lasted about 3.5 days in standby instead of about 5. See the [battery test](docs/battery.md).
@@ -206,10 +217,11 @@ More tweaks will come there.
 
 ## Privacy
 
-Lights goes online only for two things, both off at first:
+Lights goes online only for these things, all off at first:
 
 - **Updates**: at most once a day, when you open Lights, it asks GitHub which release is the newest. Nothing about you or your phone is sent; GitHub sees only your IP address, as with any web page. Downloads go through the phone's browser.
 - **Weather** on the front screen: when you look for your city, open-meteo.com gets the letters you type. After that it is asked for the forecast of your cities, by their position to about a kilometre, once an hour at most, and only when you look at the front screen or choose the weather in Lights. When you add a city it is asked at once. It sees your IP address too. Without a city nothing is asked.
+- **My location**, only if you choose it for the weather: the front screen then asks the phone where it is, once an hour at most, by the networks around it and with the phone's own location service. It looks up the nearest town in a list that comes with the helper, and only that town is kept and asked for at open-meteo.com. More than 40 km from any town on the list it uses the position rounded to about 10 km.
 
 The front screen shows who wrote or called, and never the text of a message. With **Names** set to hidden it shows only the app. To count new messages it keeps a number for each person under a code made from the name, not the name itself.
 
@@ -223,9 +235,9 @@ The system announces an SMS together with its text, so the text does pass throug
 
 - Tested on one phone, with Sailfish OS 5.3.0.27. A system update may break it. The front screen needs a recent Sailfish OS: if Lights says *Update Sailfish OS first*, do that under Settings, System, Sailfish OS updates, then turn it on again.
 - Calls, missed calls and SMS have been tested with simulated events, not yet with a SIM card.
-- One thing plays at a time and the newest wins. A light that was on "until read" comes back when the newer one has ended, and so does charging. If several wait, the newest of them shows.
+- One thing plays at a time and the newest wins. A light that was on "until read" comes back when the newer one has ended, and so does charging. If several messages wait, their lights take turns, eight seconds each, for as long as they move; then the newest stays.
 - The helper keeps the closed phone awake while the lights move, or until a light with a set time has ended. Without the helper the phone falls asleep after about ten seconds, and the lights stand still until it wakes up.
-- "Until read" moves for ten minutes, then stays lit, to spare the battery. For SMS it ends when the phone is unlocked.
+- "Until read" moves for ten minutes, then stays lit, to spare the battery. With the helper you can change that for each app under **Blinks for**: 30 minutes, or always, which uses much more battery. For SMS it ends when the phone is unlocked.
 - Battery: in a 17 hour test Lights used about 9 seconds of CPU time in all. See the [battery test](docs/battery.md). The front screen is newer and has [its own test](docs/battery.md#the-front-screen): it draws only while the outer screen is lit, about ten seconds at a time, and 100 looks use about 1.5 % of the battery, much like the phone's own front screen.
 
 ## Build

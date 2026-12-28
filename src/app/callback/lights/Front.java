@@ -47,6 +47,9 @@ class Front {
     } catch (IOException e) { } // nothing chosen yet
     if (f.places.isEmpty() && !f.city.isEmpty()) f.places.add(f.city); // from before there could be more than one
     while (f.where.size() < f.places.size()) f.where.add("");
+    f.places.replaceAll(p -> here(p) ? here() : p);
+    if (here(f.place)) f.place = here();
+    if (here(f.city)) f.city = here();
     return f;
   }
 
@@ -91,6 +94,20 @@ class Front {
   /** Turned on here, but not there: the page did not come up, or (old) the phone's system is from before it could show one. */
   boolean gaveUp(Context c) { return done(c).equals("failed " + id) || old(c); }
   boolean old(Context c) { return done(c).equals("old " + id); }
+
+  /** Not a city but wherever the phone is, which the front screen page finds out by itself. */
+  static final String HERE = "HERE|";
+  static boolean here(String place) { return place.startsWith(HERE); }
+  /** The country by the phone's time zone: its language says English (US) all over the world. */
+  static String here() {
+    String country = null;
+    try { country = android.icu.util.TimeZone.getRegion(TimeZone.getDefault().getID()); } catch (IllegalArgumentException e) { } // no such zone
+    return HERE + "here|here" + (country != null && FAHRENHEIT.contains(country) ? "|F" : "");
+  }
+  boolean hasHere() { for (String p : places) if (here(p)) return true; return false; }
+  /** The phone's own Location: on, off, or empty from a helper that is too old for this. */
+  static String location(Context c) { return Events.read(new File(Events.dir(c), "location")); }
+  static String label(String place) { return here(place) ? "My location" : name(place); }
 
   static String name(String place) { return place.isEmpty() ? "" : place.substring(0, place.indexOf('|')); }
 

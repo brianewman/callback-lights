@@ -57,6 +57,7 @@ Rectangle {
     readonly property var page: ringing ? { source: "DotsCall.qml", who: nameless ? "Incoming call" : callerName, number: nameless ? "" : callerNumber }
                                         : appCall ? { source: "DotsCall.qml", who: nameless ? "Incoming call" : appCall.who, app: appCall.app }
                                         : alarmState > 0 ? alarmPage
+                                        : trying > 0 ? { source: "DotsTry.qml", seconds: trying }
                                         : pages[Math.min(index, pages.length - 1)]
     property double darkSince: 0
     property double litSince: 0
@@ -73,6 +74,7 @@ Rectangle {
     onLitChanged: {
         if (!lit) {
             darkSince = Date.now()
+            if (aimAlarm) first = 0         // seen: the next lighting begins with the clock
             drop()
             if (appCall) { holdCall(); return }
             if (darkSince - arrived < 3000) { stay(); return }          // it went off because of the news: no
@@ -118,6 +120,36 @@ Rectangle {
     // The helper takes this away and waits for it to come back: so it knows that the page is really there
     ConfigurationValue { id: alive; key: "/apps/lights-cover/alive"; onValueChanged: root.here() }
     function here() { if (started && alive.value !== "yes") alive.value = "yes" }
+
+    // ---------- lights being tried out ----------
+
+    // In the app, and they stay on for ten seconds after the phone is shut. "a" and a time: they are on now, until then
+    // at most. So this is known before the phone is shut, and the counting begins with it: no clock for a moment first.
+    // A time alone, from the app a little later: until when they really are on. 0: they are off.
+    ConfigurationValue { id: tried; key: "/apps/lights-cover/trying"; defaultValue: ""; onValueChanged: root.heard() }
+    property double armed: 0
+    property double endAt: 0
+    property int remains: 0
+    readonly property int trying: shut ? remains : 0
+    onTryingChanged: if (trying > 0 && started && !counted) { counted = true; if (!busy && alarmState === 0) stay() }
+    property bool counted: false        // lit for it: once
+    function heard() {
+        var v = String(tried.value), n = Number(v.replace("a", "")), now = Date.now()
+        armed = v.charAt(0) === "a" && n - now < 61000 ? n : 0
+        if (armed) { if (!shut) endAt = 0 }
+        else if (endAt < now || Math.abs(n - endAt) > 2500) { counted = false; endAt = n }      // else it is counting to that already
+        countDown()
+    }
+    function shutNow() {
+        if (armed > Date.now()) { counted = false; endAt = Date.now() + 10000 }
+        armed = 0
+        countDown()
+    }
+    function countDown() {
+        var ms = endAt - Date.now()
+        remains = ms > 0 && ms < 12000 ? Math.min(10, Math.ceil(ms / 1000)) : 0       // else an old one, or the clock was set
+    }
+    Timer { interval: 100; repeat: true; running: root.remains > 0; onTriggered: root.countDown() }
 
     // ---------- a call in an app ----------
 
@@ -172,6 +204,7 @@ Rectangle {
         if (asleep) return                                          // it looked dark already: only light it
         if (alarmState === 1) snooze()
         else if (alarmState === 2) { if (Date.now() - snoozedAt > 2000) alarmState = 0 }           // not a double press
+        else if (trying > 0) { tried.value = "" }                   // enough of it: what is there otherwise
         else if (asking) answer(way)
         else if (page.source === "DotsMusic.qml") { if (!forVolume) { songWay = way; hold.restart() } }
         else if (way > 0 || !offer()) turn(way)
@@ -334,6 +367,14 @@ Rectangle {
         for (var c in map) if (types[c] === undefined) askType(c)
         pick()
     }
+    // One that was not there before: put on just now. Closing the phone within a minute shows the
+    // alarm first; from the next lighting on it is after the clock as always.
+    property var fresh: ({})
+    property double alarmSet: 0
+    function changed(map) {
+        if (alarmState === 0) for (var c in map) if (waiting[c] === undefined) fresh[c] = true
+        wait(map)
+    }
     function askType(c) {
         time_.typedCall("get_attributes_by_cookie", [{ "type": "u", "value": Number(c) }],
                         function(a) { types[c] = a.type || ""; root.pick() })
@@ -343,6 +384,11 @@ Rectangle {
         for (var c in waiting) if (types[c] === "clock" && (!best || waiting[c] < best)) best = waiting[c]
         var d = new Date(best * 1000)
         nextAlarm = best ? alarmAt(d, day(d), false) : null
+        var put = false
+        for (c in fresh) if (types[c] !== undefined) { if (types[c] === "clock" && waiting[c] !== undefined) put = true; delete fresh[c] }
+        if (!put) return
+        alarmSet = Date.now()
+        if (shut && Date.now() - shutAt < 4000) closed()        // the phone's answer came after the lid
     }
     function day(d) { return ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][d.getDay()] + " " + d.getDate() }
 
@@ -431,7 +477,7 @@ Rectangle {
             root.fired = Date.now()
             for (var c in root.waiting) if (map[c] === undefined) { root.rang = c; root.rangKind = root.types[c] || "" }
             root.snoozed(map[root.rang])
-            root.wait(map)
+            root.changed(map)
         }
         Component.onCompleted: call("get_alarm_triggers", [], function(map) { root.wait(map) })
     }
@@ -659,7 +705,7 @@ Rectangle {
 
     // ---------- weather ----------
 
-    // From open-meteo.com, free and without an account; it is told the place below and nothing else.
+    // From open-meteo.com, free and without an account; it is told the places below and nothing else.
     // Without a place nothing is asked.
     // Asked only when the cover is lit and the last answer is an hour old, so it never wakes the phone,
     // and as the cities are chosen in the app, so that it is there when the phone is closed.
@@ -668,10 +714,87 @@ Rectangle {
     ConfigurationValue { id: others; key: "/apps/lights-cover/places"; defaultValue: "" }  // all of them, with ; between
     ConfigurationValue { id: forecast; key: "/apps/lights-cover/forecast"; defaultValue: ""; onValueChanged: root.look() }
     readonly property var places: {
-        var l = place.value ? [place.value] : [], all = String(others.value || "").split(";")
-        for (var i = 0; l.length && i < all.length; i++) if (all[i] !== "" && l.indexOf(all[i]) < 0) l.push(all[i])
+        var l = [], had = [], all = place.value ? [place.value].concat(String(others.value || "").split(";")) : []
+        for (var i = 0; i < all.length; i++) {
+            var p = isHere(all[i]) ? town : all[i], same = p.split("|").slice(0, 3).join("|")
+            if (p !== "" && had.indexOf(same) < 0) { l.push(p); had.push(same) }      // the city the phone is in may be there already
+        }
         return l
     }
+    // Which of them has the sign of the location. None when that town was also chosen by its name, and comes first so.
+    readonly property int spot: {
+        var all = place.value ? [place.value].concat(String(others.value || "").split(";")) : [], n = 0
+        for (var i = 0; town !== "" && i < all.length; i++) {
+            if (isHere(all[i])) { for (n = 0; n < places.length; n++) if (places[n] === town) return n; return -1 }
+            if (all[i].split("|").slice(0, 3).join("|") === town) return -1
+        }
+        return -1
+    }
+    onSpotChanged: look()
+    function isHere(p) { return /^HERE\|/.test(p) }
+
+    // Where the phone is, only if "HERE" was chosen instead of a city. Looked up when the forecast would be, once an hour
+    // at most. It becomes the nearest town of a list on the phone (helper/towns.txt), and only the town is kept and asked for:
+    // no one gets to know more. Far from any town it is a tenth of a degree, some 10 km, and called HERE.
+    ConfigurationValue { id: where; key: "/apps/lights-cover/where"; defaultValue: "" }     // Name|latitude|longitude
+    readonly property string town: String(where.value).split("|").length === 3 ? where.value : ""     // until it is known it is left out
+    property string towns: "file:///usr/share/callback-lights/towns/"        // a file for each degree of latitude
+    function nearest(latitude, longitude, done) {
+        var south = Math.floor(latitude), files = [south, latitude - south < 0.5 ? south - 1 : south + 1], left = 2, all = ""
+        files.forEach(function(n) {
+            var x = new XMLHttpRequest()
+            x.onreadystatechange = function() {
+                if (x.readyState !== XMLHttpRequest.DONE) return
+                all += (x.responseText || "") + "\n"
+                if (--left === 0) done(nearestOf(all.split("\n"), latitude, longitude))
+            }
+            x.open("GET", towns + n)
+            x.send()
+        })
+    }
+    // Counted from the edge of a town, not from its middle: a big one reaches further
+    function nearestOf(list, latitude, longitude) {
+        var best = "", least = 1e9, now = 1e9, wide = Math.cos(latitude * Math.PI / 180)
+        for (var i = 0; i < list.length; i++) {
+            var t = list[i].split("|")
+            if (t.length < 4) continue
+            var y = (t[1] - latitude) * 111.2, x = (t[2] - longitude) * 111.2 * wide, d = Math.sqrt(x * x + y * y)
+            if (d > 40) continue
+            d -= Math.sqrt(t[3] / 9.4)
+            var name = t.slice(0, 3).join("|")
+            if (name === town) now = d
+            if (d < least) { least = d; best = name }
+        }
+        if (best && now - least < 2) return town        // not back and forth between two for someone who lives between them
+        return best || "HERE|" + latitude.toFixed(1) + "|" + longitude.toFixed(1)
+    }
+    readonly property bool usesHere: isHere(place.value) || !!place.value && String(others.value || "").split(";").some(isHere)
+    onUsesHereChanged: { if (!usesHere) finder.active = false; look() }
+    property double foundAt: 0
+    property double soughtAt: 0
+    function locate() {
+        var t = Date.now()
+        if (!usesHere || finder.active || Math.abs(t - foundAt) < 3600000 || Math.abs(t - soughtAt) < (shut ? 600000 : 30000)) return
+        soughtAt = t
+        finder.active = true
+    }
+    Loader { id: finder; active: false; source: "Here.qml" }
+    // Location was just turned on in the phone's settings, the helper says: what was asked before that gets no answer
+    ConfigurationValue {
+        id: located; key: "/apps/lights-cover/location"; defaultValue: ""
+        onValueChanged: { if (value === "on" && root.usesHere) { finder.active = false; root.soughtAt = 0; root.chosen() } root.look() }
+    }
+    Connections {
+        target: finder.item
+        onFound: {
+            root.foundAt = Date.now()
+            root.nearest(latitude, longitude, function(name) { if (root.usesHere) where.value = name })
+            stopLooking.restart()
+        }
+    }
+    Timer { id: stopLooking; interval: 1; onTriggered: finder.active = false }              // not from within its own signal
+    Timer { interval: 30000; running: finder.active; onTriggered: finder.active = false }   // Location is off, or no network
+    KeepAlive { enabled: finder.active && root.shut }       // it may take longer than the cover is lit
     onPlacesChanged: chosen()
     // Degrees as set for the phone's own weather, else as usual in the country of the city added first (the app adds |F there)
     ConfigurationValue { id: degrees; key: "/sailfish/weather/temperature_unit"; defaultValue: "" }
@@ -690,7 +813,7 @@ Rectangle {
             var now = Date.now() / 1000, h = Math.floor((now - c.start) / 3600), d = 0
             while (d + 1 < c.days.length && c.days[d + 1] <= now) d++
             if (h >= 0 && h < c.temp.length)
-                l.push({ place: places[i], city: places[i].split("|")[0], now: Math.round(c.temp[h]), code: c.code[h], day: c.light[h] === 1,
+                l.push({ place: places[i], city: places[i].split("|")[0], here: i === spot && located.value !== "off", now: Math.round(c.temp[h]), code: c.code[h], day: c.light[h] === 1,
                          high: Math.round(c.high[d]), low: Math.round(c.low[d]) })
         }
         if (JSON.stringify(l) !== JSON.stringify(weather)) weather = l
@@ -699,6 +822,7 @@ Rectangle {
     function chosen() { look(); if (started && (lit || !shut)) { tries = 0; asking_.restart() } }
     Timer { id: asking_; interval: 50; onTriggered: root.ask() }        // both values have come by then
     function ask() {
+        locate()
         if (!places.length || request || tries > 2) return
         var f = told(), age = f ? Date.now() / 1000 - f.asked : Infinity
         for (var i = 0; i < places.length; i++) if (!f || !f.at[places[i]]) age = Infinity
@@ -738,15 +862,20 @@ Rectangle {
     property double shutAt: 0
     property double first: 0            // since when it waits: for the light, or for the first answer
     function closed() {
-        if (show.value === "" || show.value === shownFor) return
-        shownFor = show.value
+        var alarm = Date.now() - alarmSet < 60000, city = show.value !== "" && show.value !== shownFor
+        if (!alarm && !city) return
+        alarmSet = 0
+        if (city) shownFor = show.value
+        aimAlarm = alarm
         first = Date.now()
         toWeather()
     }
+    property bool aimAlarm: false      // what is shown first: the alarm just put on, else the city
     function toWeather() {
         if (!first || !shut || !lit || greeting) return
         if (Date.now() - first > 12000) { first = 0; return }
-        for (var i = 0; i < pages.length; i++) if (pages[i].id === "weather " + place.value) index = i
+        for (var i = 0; i < pages.length; i++)
+            if (aimAlarm ? pages[i].source === "DotsAlarm.qml" : pages[i].id === "weather " + (isHere(place.value) ? town : place.value)) index = i
     }
 
     // ---------- the page ----------
@@ -756,6 +885,7 @@ Rectangle {
     // phone opens the page asks to go on for a moment and leaves a black picture there.
     property bool sure: false           // lit for two seconds: show the page, whatever the lid says
     onShutChanged: {
+        if (shut) shutNow(); else { endAt = 0; remains = 0 }
         shutAt = shut ? Date.now() : 0
         if (shut) closed(); else first = 0
         if (shut) { if (wipe.running) { wipe.stop(); shimmer.call("KeepLit", [false]) } if (over && lit) letTen(); return }
@@ -817,7 +947,7 @@ Rectangle {
         width: 128; height: 160
         x: root.shift <= 128 ? -root.shift : 256 - root.shift
         Repeater {
-            model: ["Dots", "DotsCharge", "DotsMusic", "DotsWeather", "DotsMessage", "DotsMissed", "DotsBattery", "DotsCall", "DotsAlarm"]
+            model: ["Dots", "DotsCharge", "DotsMusic", "DotsWeather", "DotsMessage", "DotsMissed", "DotsBattery", "DotsCall", "DotsAlarm", "DotsTry"]
             Loader {
                 id: view
                 readonly property bool on: root.page.source === source_
@@ -831,6 +961,8 @@ Rectangle {
                     root.shown = item
                     if (item.below !== undefined) {
                         item.hour = p.hour; item.minute = p.minute; item.below = p.below; item.ringing = !!p.rings
+                    } else if (item.seconds !== undefined) {
+                        item.seconds = p.seconds
                     } else if (item.weather !== undefined) {
                         item.weather = p.weather
                     } else if (item.count !== undefined) {

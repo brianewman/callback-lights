@@ -1,0 +1,14 @@
+{
+    "entries": [
+        {
+            "path": "system_settings/look_and_feel/keypad/callback_lights_keypad",
+            "title": "Keypad light (Lights)",
+            "type": "custom",
+            "icon": "image://theme/icon-m-dialpad",
+            "params": {
+                "source": "/usr/share/callback-lights/KeypadLight.qml",
+                "type": "grid"
+            }
+        }
+    ]
+}
