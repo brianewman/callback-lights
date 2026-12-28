@@ -1,0 +1,247 @@
+# Czech. On each line: the English text = the Czech one. Change only what is after " = ".
+# {0} is filled in by the app (a number, a version, a city). \n starts a new line.
+# What comes after a | is only a hint, it is not shown. Long texts break into lines by themselves;
+# short ones (names of rows and their values) have little room. A line that is missing stays English.
+# The words on the front screen are in helper/front/Draw.js, WORDS.
+
+# Menu
+Front screen = Přední displej
+Notifications = Oznámení
+Tweaks = Vychytávky
+Battery = Baterie
+Helper = Pomocník
+Updates = Aktualizace
+Version {0} = Verze {0}
+Colours for each app = Barvy pro každou aplikaci
+Needs notification access = Potřebuje přístup k oznámením
+Keypad backlight and more = Podsvícení kláves a další
+Keypad backlight. Needs the helper = Podsvícení kláves. Potřebuje pomocníka
+charging {0} = nabíjení {0}
+using {0} mA = odběr {0} mA
+Older than Lights. Update it = Starší než Lights. Aktualizujte ho
+Installed = Nainstalován
+Calls, SMS, charging. Not installed = Hovory, SMS, nabíjení. Chybí
+Clock, music, messages. Needs the helper = Hodiny, hudba, zprávy. Chce pomocníka
+Clock, music, messages. Update the helper = Hodiny, hudba, zprávy. Aktualizujte
+Update Sailfish OS first = Nejdřív aktualizujte Sailfish OS
+
+# Buttons at the bottom
+Back = Zpět
+Exit = Konec
+Help = Nápověda
+Remove = Odebrat
+Delete = Smazat
+Test = Zkouška
+Stop = Zastavit
+Update = Aktualizovat
+Download = Stáhnout
+Check now = Zkontrolovat
+Quiet hours = Tiché hodiny
+
+# Values
+On = Zapnuto
+Off = Vypnuto
+Shown = Zobrazeno
+Hidden = Skryto
+All = Všechny
+My apps = Moje
+Full = Naplno
+Full|battery = Nabito
+Auto|sound = Auto
+Speaker = Reproduktor
+Bluetooth = Bluetooth
+Headphones = sluchátka
+Earpiece = sluchátko telefonu
+Could not save = Uložení se nezdařilo
+No browser found = Prohlížeč nenalezen
+
+# Lights of an app
+Lights|lamps = Světla
+Mode = Režim
+Time = Doba
+Speed = Rychlost
+Brightness = Jas
+Steady = Svítí
+Blink = Bliká
+Fade = Pulzuje
+Chase = Běží
+Until read = Do přečtení
+While ringing = Při zvonění
+All the time = Stále
+No lights = Žádná světla
+Slow = Pomalu
+Normal = Normálně
+Fast = Rychle
+Low = Nízký
+Medium = Střední
+High = Vysoký
+Red = Červená
+Orange = Oranžová
+Yellow = Žlutá
+Green = Zelená
+Blue = Modrá
+Add a person = Přidat osobu
+Remove from list = Odebrat ze seznamu
+Lights can't be reached = Světla nejsou dostupná
+
+# Notifications
+Calls = Hovory
+Missed call = Zmeškaný hovor
+SMS = SMS
+Charging = Nabíjení
+Battery full = Baterie nabitá
+Battery low = Baterie slabá
+Calls, SMS, charging = Hovory, SMS, nabíjení
+Install the helper = Nainstalujte pomocníka
+Add to list = Přidat do seznamu
+{0} not in the list = {0} mimo seznam
+Removed = Odebráno
+System app = Systémová aplikace
+No notifications = Bez oznámení
+Everything is already in the list. = Vše už je v seznamu.
+To light up when a message comes, Lights has to see notifications. = Aby se Lights při zprávě rozsvítila, musí vidět oznámení.
+Press OK and turn on Lights in the list. = Stiskněte OK a v seznamu zapněte Lights.
+Type a name to search = Pište jméno
+Search: = Hledat:
+Wrote recently = Psal(a) nedávno
+Contact = Kontakt
+Nobody found. = Nikdo nenalezen.
+To choose from your contacts, Lights has to see them. = Aby šlo vybírat z kontaktů, musí je Lights vidět.
+Go back, choose Add a person again and allow contacts. = Vraťte se, zvolte znovu Přidat osobu a povolte kontakty.
+If it no longer asks, allow them for Lights in Android settings. = Pokud se už neptá, povolte je pro Lights v nastavení Androidu.
+No contacts with a number. = Žádné kontakty s číslem.
+From = Od
+To = Do
+Lights stay off during quiet hours, and a new message does not light the front screen. Calls still do. = V tichých hodinách světla nesvítí a nová zpráva nerozsvítí přední displej. Hovory ano.
+Lights stay off during quiet hours. Messages still arrive as usual. = V tichých hodinách světla nesvítí. Zprávy chodí jako obvykle.
+
+# Front screen
+Signal, Wi-Fi = Signál, Wi-Fi
+Apps = Aplikace
+Names = Jména
+New message = Nová zpráva
+Music = Hudba
+Weather = Počasí
+Lights up = Rozsvítí
+Stays dark = Nerozsvítí
+Keys: songs = Kl.: skladby
+Keys: volume = Kl.: hlasitost
+Clock, messages, calls, alarm, music and weather in retro dots, on the outer screen of the closed phone. = Hodiny, zprávy, hovory, budík, hudba a počasí v retro bodech na vnějším displeji zavřeného telefonu.
+It needs the newest helper. Press OK to download it. = Potřebuje nejnovějšího pomocníka. Stáhnete ho stisknutím OK.
+It needs the helper, because that screen is on the Sailfish side. Press OK to install it. = Potřebuje pomocníka, protože tento displej patří k Sailfishi. Nainstalujete ho stisknutím OK.
+Update Sailfish OS first: Settings, System, Sailfish OS updates. Yours is too old to show this. Then turn it on here again. = Nejdřív aktualizujte Sailfish OS: Nastavení, Systém, Aktualizace. Vaše verze je příliš stará. Pak to tu znovu zapněte.
+It turned itself off: the phone's home screen had trouble with it. Turn it on to try once more. = Vypnulo se samo: domovská obrazovka s ním měla potíže. Zapněte ho a zkuste to znovu.
+Clock, messages, calls, alarm, music and charging are all on. Weather needs a city. Help shows them all, and what the keys do. = Hodiny, zprávy, hovory, budík, hudba i nabíjení jsou zapnuté. Počasí potřebuje město. Vše i klávesy ukáže Nápověda.
+Clock, messages, calls, alarm, music, weather and charging in retro dots. Off: the phone's own screen. Help shows how it works. = Hodiny, zprávy, hovory, budík, hudba, počasí a nabíjení v retro bodech. Vypnuto: displej telefonu. Více ukáže Nápověda.
+This needs the newest helper: choose Helper in the menu and press Update. = Potřebuje nejnovějšího pomocníka: v nabídce zvolte Pomocník a stiskněte Aktualizovat.
+Shown: the mobile signal, LTE or 3G, and Wi-Fi above the clock. Hidden: only the date, time and battery. = Zobrazeno: nad hodinami je signál, LTE nebo 3G a Wi-Fi. Skryto: jen datum, čas a baterie.
+All: every app shows. My apps: only those with lights on in Notifications, so no news you don't need. Calls always show. = Všechny: ukáže se každá aplikace. Moje: jen ty se zapnutými světly v Oznámeních. Hovory se ukážou vždy.
+Shown: who wrote. Hidden: only the app and how many, so nobody reads names from your closed phone. = Zobrazeno: kdo psal. Skryto: jen aplikace a počet, aby nikdo nečetl jména ze zavřeného telefonu.
+Lights up: the closed phone shows it for ten seconds, but not in quiet hours. Stays dark: you see it when you press a volume key. = Rozsvítí: zavřený telefon ji ukáže na deset sekund, ne v tichých hodinách. Nerozsvítí: uvidíte ji po stisku hlasitosti.
+Hidden: no page for music. The volume keys turn the pages, as always. = Skryto: hudba nemá stránku. Klávesy hlasitosti listují stránkami jako vždy.
+The volume keys make it louder or quieter, and nothing else. Messages still show when they come. = Klávesy hlasitosti jen zesilují a zeslabují. Nové zprávy se ukážou dál.
+Press a volume key: next song or the one before. Hold it: the other pages. = Stisk klávesy hlasitosti: další nebo předchozí skladba. Podržení: ostatní stránky.
+Press OK to pick your city. The forecast is from open-meteo.com, once an hour at most. Off: nothing is asked. = Město vyberete stisknutím OK. Předpověď je z open-meteo.com, nejvýše jednou za hodinu. Vypnuto: na nic se neptá.
+Off: nothing is asked. Left, right: your cities. OK: add or remove one. = Vypnuto: na nic se neptá. Vlevo, vpravo: vaše města. OK: přidat nebo odebrat.
+Left, right: your cities, or Off. OK: add or remove one. Close the phone now and this city shows first. From open-meteo.com. = Vlevo, vpravo: vaše města nebo Vypnuto. OK: přidat či odebrat. Zavřete telefon a toto město bude první. Z open-meteo.com.
+Left, right: your cities, or Off. OK: add or remove one. Turn on the front screen above to see it there. From open-meteo.com. = Vlevo, vpravo: vaše města nebo Vypnuto. OK: přidat či odebrat. Uvidíte je po zapnutí předního displeje. Z open-meteo.com.
+
+# Front screen, Help
+What it shows = Co ukazuje
+Clock = Hodiny
+Date, time, battery, signal. Volume up: next page. Volume down: page before. = Datum, čas, baterie, signál. Hlasitost nahoru: další stránka, dolů: předchozí.
+Messages, missed calls = Zprávy, zmeškané hovory
+Volume down: clear it. It asks first: down again is yes, up is no. = Hlasitost dolů: smazat. Nejdřív se zeptá: znovu dolů je ano, nahoru ne.
+Who is calling, also from WhatsApp and other apps. Open the phone to answer. = Kdo volá, i z WhatsAppu a dalších aplikací. Hovor přijmete otevřením telefonu.
+Alarm = Budík
+When it rings, volume up or down snoozes it. You set it in the phone's own Clock. = Když zvoní, hlasitost nahoru či dolů ho odloží. Nastavíte ho v Hodinách telefonu.
+Volume keys: next song, song before. Held: other pages. Or the volume: see Music. = Klávesy hlasitosti: další a předchozí skladba, podržením jiné stránky. Nebo hlasitost: viz Hudba.
+Your cities, after the clock and the alarm. Pick them on the Weather row, up to three. = Vaše města po hodinách a budíku. Vyberete je v řádku Počasí, nejvýše tři.
+Charging, low battery = Nabíjení, slabá baterie
+Comes by itself when you plug in, and when 15 % or less is left. = Ukáže se samo po připojení nabíječky a když zbývá 15 % nebo méně.
+
+# Weather
+Add a city = Přidat město
+Up to three = Nejvýše tři
+Shows first = První
+OK: this city shows first. The others are the pages after it. = OK: toto město bude první. Ostatní jsou na dalších stránkách.
+Type your city = Napište město
+Type its first letters, as in an old text message: 6 is M, 6 twice is N. = Pište první písmena jako kdysi v SMS: 6 je M, dvakrát 6 je N.
+open-meteo.com does the search. It gets the letters you type, and for the forecast where the city is. Nothing else about you. = Hledá open-meteo.com. Dostane napsaná písmena a kvůli předpovědi polohu města. Nic dalšího o vás.
+Searching... = Hledám...
+Could not search. Is there internet? = Hledání se nezdařilo. Funguje internet?
+Nothing found. = Nic nenalezeno.
+
+# Battery
+Charging {0} = Nabíjení {0}
+Using {0} mA now = Odběr {0} mA
+Battery {0} °C = Baterie {0} °C
+Battery {0} °C, hot = Baterie {0} °C!
+To see how long the battery lasts and what uses it, install the helper. Press OK. = Chcete-li vidět, jak dlouho baterie vydrží a co ji spotřebovává, nainstalujte pomocníka. Stiskněte OK.
+When you unplug the charger, this page will show how long the battery lasts and what uses it. = Po odpojení nabíječky tu uvidíte, jak dlouho baterie vydrží a co ji spotřebovává.
+How long the battery lasts and what uses it will show here in 10 minutes. = Jak dlouho baterie vydrží a co ji spotřebovává, uvidíte za 10 minut.
+Not known yet = Zatím nevíme
+{0} days = {0} dne
+{0} hours = {0} h
+Since unplugged = Od odpojení nabíječky
+Time|passed = Čas
+Battery used = Spotřebováno
+Full battery lasts = Plná vydrží
+Sleeping = Spánek
+{0} % of the time = {0} % času
+Wake-ups = Probuzení
+{0} an hour = {0}× za hodinu
+Mostly from = Hlavně
+Mobile network = Mobilní síť
+Battery check = Kontrola baterie
+Alarms = Budíky
+Other things = Ostatní
+
+# Tweaks
+Keypad light = Světlo kláves
+Sound out = Výstup zvuku
+IPv6 on Wi-Fi = IPv6 na Wi-Fi
+Blue light = Modré světlo
+Tweaks need the helper, because they change settings on the Sailfish side of the phone. = Vychytávky potřebují pomocníka, protože mění nastavení v systému Sailfish.
+Press OK to install it. = Nainstalujete ho stisknutím OK.
+This version of Sailfish OS lets the keys only be off or full. = V této verzi Sailfish OS mohou být klávesy jen zhasnuté, nebo naplno.
+The keys stay dark. = Klávesy zůstanou tmavé.
+Left, right: how bright they are. = Vlevo, vpravo: jak silně svítí.
+How bright the keys are when they light up. The phone itself only knows on and off. = Jak silně klávesy svítí. Telefon sám umí jen zapnout a vypnout.
+When they light up is up to the phone: Settings, Keypad. = Kdy se rozsvítí, určuje telefon: Nastavení, Klávesnice.
+Sound goes to: {0} = Zvuk jde do: {0}
+No Bluetooth device ready for sound. Connect it in the phone's Bluetooth settings. If it is connected there, disconnect it and connect it again. = Žádné zařízení Bluetooth není připravené pro zvuk. Připojte ho v nastavení Bluetooth telefonu. Pokud už je připojené, odpojte ho a připojte znovu.
+Stuck on the speaker, or on a Bluetooth device that is gone? Pick where it should go, then set it back to Auto. = Zůstal zvuk v reproduktoru nebo v zařízení, které už tu není? Vyberte, kam má jít, a pak vraťte Auto.
+Some home routers wake the phone every few seconds over IPv6. Off saves battery then: on one phone standby went from 3.5 to 5 days. Wi-Fi still works, over IPv4. Mobile data is not changed. = Některé domácí routery budí telefon přes IPv6 každých pár sekund. Vypnutí pak šetří baterii: na jednom telefonu vzrostla výdrž z 3,5 na 5 dní. Wi-Fi funguje dál přes IPv4. Mobilní data se nemění.
+The phone's own blue light for chats. The helper turns it off, so it does not mix with your colours in Lights. On: the phone blinks blue as well. Blue is still yours to pick for any app in Notifications. = Vlastní modré světlo telefonu pro zprávy. Pomocník ho vypíná, aby se nepletlo do vašich barev v Lights. Zapnuto: telefon bliká i modře. Modrou můžete dál zvolit pro kteroukoli aplikaci v Oznámeních.
+
+# Updates
+Lights {0} is out = Je tu Lights {0}
+Press OK to download app and helper = OK stáhne aplikaci i pomocníka
+Press OK to download = Stáhnete stisknutím OK
+Separate files = Jednotlivé soubory
+Not recommended. Opens GitHub = Nedoporučeno. Otevře GitHub
+Off. GitHub is not asked = Vypnuto. Neptá se
+Checking... = Kontroluji...
+Could not check = Nelze zjistit
+Up to date = Aktuální
+Then tap the file to install it. = Soubor pak nainstalujete klepnutím.
+Up to date. = Máte nejnovější verzi.
+Could not check. Is there internet? = Kontrola se nezdařila. Funguje internet?
+Off: Lights does not look for them. = Vypnuto: Lights aktualizace nehledá.
+On: once a day, when you open Lights, it asks GitHub for the newest version. Nothing about you is sent. = Zapnuto: jednou denně se při otevření Lights zeptá GitHubu na nejnovější verzi. Nic o vás neposílá.
+
+# Helper
+The helper is installed. = Pomocník je nainstalován.
+The helper {0} is installed. = Pomocník {0} je nainstalován.
+Calls, Missed call, SMS, Charging, Battery full and Battery low are at the top of Notifications. = Hovory, Zmeškaný hovor, SMS, Nabíjení, Baterie nabitá a Baterie slabá jsou nahoře v Oznámeních.
+The phone's own blue light is on. = Vlastní modré světlo telefonu je zapnuté.
+The phone's own blue light is off. Want it back? Tweaks, Blue light. = Vlastní modré světlo telefonu je vypnuté. Chcete ho zpět? Vychytávky, Modré světlo.
+It is older than Lights. Press Update, then tap the file to install it. = Je starší než Lights. Stiskněte Aktualizovat a soubor nainstalujte klepnutím.
+New versions: see Updates in the menu. One file updates both. = Nové verze: Aktualizace v nabídce. Jeden soubor aktualizuje obojí.
+The white page stays empty. That is normal: close it, the file is on the phone in a moment. = Bílá stránka zůstane prázdná. To je v pořádku: zavřete ji, soubor bude za chvíli v telefonu.
+1. Open Files, then Downloads. 2. Tap lights-helper.rpm and install it. If there are more, any will do. 3. Come back here. = 1. Otevřete Soubory, pak Stažené.\n2. Klepněte na lights-helper.rpm a nainstalujte ho. Je-li jich víc, stačí kterýkoli.\n3. Vraťte se sem.
+If the phone refuses, allow Untrusted software in Settings. Download gets the file once more. = Pokud telefon odmítne, povolte v Nastavení nedůvěryhodný software. Stáhnout stáhne soubor znovu.
+The helper adds calls, SMS and charging, runs as root, and turns off the blue light (back on in Tweaks). = Pomocník přidá hovory, SMS a nabíjení, běží jako root a vypne modré světlo (zapnete ve Vychytávkách).
+1. Press Download. A white browser page opens and stays empty: that is normal, the file is downloading. 2. Open Files, then Downloads, and tap lights-helper.rpm. 3. Install it and come back here. = 1. Stiskněte Stáhnout. Otevře se bílá stránka a zůstane prázdná: to je v pořádku, soubor se stahuje.\n2. Otevřete Soubory, pak Stažené, a klepněte na lights-helper.rpm.\n3. Nainstalujte ho a vraťte se sem.
+Needs internet and Untrusted software allowed in Settings. Front screen, Battery, Tweaks need it too. = Potřebuje internet a povolený nedůvěryhodný software v Nastavení. Chce ho i Přední displej, Baterie a Vychytávky.

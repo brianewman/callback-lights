@@ -17,7 +17,7 @@ Item {
     property string number
     property int count: 1
 
-    readonly property string line: kind === "battery" ? level + "%" : D.readable(who) || D.plain(number) || (kind === "message" ? "NEW" : app || "HIDDEN")
+    readonly property string line: kind === "battery" ? level + "%" : D.readable(who) || D.plain(number) || (kind === "message" ? D.tr("NEW") : app || D.tr("HIDDEN"))
     readonly property var letters: D.word(D.latin(line))
     readonly property bool small: kind === "message" || kind === "missed" || (kind === "call" && (letters.width > 30 || app !== ""))
     readonly property var lines: D.newsLines(kind, line, app)

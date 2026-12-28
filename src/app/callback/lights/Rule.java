@@ -98,10 +98,10 @@ class Rule {
     pkg = app(pkg);
     if (t != UNTIL_READ) return TIMES[t];
     if (pkg.equals(Events.LOW)) return "10 min";
-    return pkg.equals(Events.CALL) ? "While ringing" : pkg.equals(Events.CHARGE) || pkg.equals(Events.FULL) ? "All the time" : TIMES[t];
+    return Lang.tr(pkg.equals(Events.CALL) ? "While ringing" : pkg.equals(Events.CHARGE) || pkg.equals(Events.FULL) ? "All the time" : TIMES[t]);
   }
 
-  String summary(String pkg) { return !on ? "Off" : lamps == 0 ? "No lights" : MODES[mode] + ", " + time(time, pkg).toLowerCase(); }
+  String summary(String pkg) { return !on ? Lang.tr("Off") : lamps == 0 ? Lang.tr("No lights") : Lang.tr(MODES[mode]) + ", " + time(time, pkg).toLowerCase(); }
 
   /** How bright a light is at this moment, 0 to 1. */
   float glow(int lamp, long t) {

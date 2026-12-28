@@ -54,8 +54,8 @@ Rectangle {
         current = pageId(index)
     }
     readonly property bool busy: ringing || !!appCall
-    readonly property var page: ringing ? { source: "DotsCall.qml", who: nameless ? "Incoming call" : callerName, number: nameless ? "" : callerNumber }
-                                        : appCall ? { source: "DotsCall.qml", who: nameless ? "Incoming call" : appCall.who, app: appCall.app }
+    readonly property var page: ringing ? { source: "DotsCall.qml", who: nameless ? D.tr("Incoming call") : callerName, number: nameless ? "" : callerNumber }
+                                        : appCall ? { source: "DotsCall.qml", who: nameless ? D.tr("Incoming call") : appCall.who, app: appCall.app }
                                         : alarmState > 0 ? alarmPage
                                         : pages[Math.min(index, pages.length - 1)]
     property double darkSince: 0
@@ -289,7 +289,7 @@ Rectangle {
     Timer { id: skipped; interval: 900; onTriggered: root.skip = 0 }
     MprisController { id: player }
     function text(v) { return v === undefined || v === null ? "" : typeof v === "object" && v.length !== undefined ? Array.prototype.join.call(v, ", ") : String(v) }
-    readonly property string song: text(player.metaData ? player.metaData.title : "") || player.identity || "MUSIC"
+    readonly property string song: text(player.metaData ? player.metaData.title : "") || player.identity || D.tr("MUSIC")
     readonly property string artist: text(player.metaData ? player.metaData.contributingArtist : "") || text(player.metaData ? player.metaData.albumArtist : "")
     onSongChanged: if (page.source === "DotsMusic.qml") begin()
 
@@ -342,9 +342,8 @@ Rectangle {
         var best = 0
         for (var c in waiting) if (types[c] === "clock" && (!best || waiting[c] < best)) best = waiting[c]
         var d = new Date(best * 1000)
-        nextAlarm = best ? alarmAt(d, day(d), false) : null
+        nextAlarm = best ? alarmAt(d, D.day(d), false) : null
     }
-    function day(d) { return ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][d.getDay()] + " " + d.getDate() }
 
     // One that rings: 1 = ringing, 2 = snoozed. A volume key snoozes it (a kitchen timer: stops):
     // the alarm's window is closed as by the phone's own gesture, its program does the rest. The
@@ -634,7 +633,7 @@ Rectangle {
             a = out[i]
             a.all.sort(function(x, y) { return y.when - x.when })
             a.who = a.source === "DotsMissed.qml" ? "Missed call" : D.sign(a.app) || a.sms ? "New message" : ""
-            a.who = a.who ? a.who + (a.count > 1 ? "s" : "") : a.app          // no sign for the app: its name
+            a.who = a.who ? D.tr(a.who + (a.count > 1 ? "s" : "")) : a.app          // no sign for the app: its name
         }
         return out
     }

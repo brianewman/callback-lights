@@ -119,7 +119,7 @@ class Front {
   static List<String[]> cities(String typed) {
     List<String[]> l = new ArrayList<>();
     try {
-      HttpURLConnection c = (HttpURLConnection) new URL("https://geocoding-api.open-meteo.com/v1/search?count=20&language=en&format=json&name=" + URLEncoder.encode(typed, "UTF-8")).openConnection();
+      HttpURLConnection c = (HttpURLConnection) new URL("https://geocoding-api.open-meteo.com/v1/search?count=20&language=" + Lang.code + "&format=json&name=" + URLEncoder.encode(typed, "UTF-8")).openConnection();
       c.setConnectTimeout(15000); c.setReadTimeout(15000); c.setRequestProperty("User-Agent", "Lights");
       ByteArrayOutputStream o = new ByteArrayOutputStream();
       try (InputStream in = c.getInputStream()) { byte[] b = new byte[8192]; for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n); }

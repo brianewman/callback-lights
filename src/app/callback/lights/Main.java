@@ -19,7 +19,7 @@ public class Main extends Activity {
   static final int WHITE = 0xffffffff, GREY = 0xffbababa, TEAL = 0xff8fcdd2, UNLIT = 0xff343a3d;
   static final int[] COLORS = {0xffc4605a, 0xffcb8850, 0xffcdb260, 0xff68a874, 0xff5a98bb};
   static final String[] NAMES = {"Red", "Orange", "Yellow", "Green", "Blue"};
-  static final String[] FIELDS = {"Lights", "Mode", "Time", "Speed", "Brightness"};
+  static final String[] FIELDS = {"Lights|lamps", "Mode", "Time", "Speed", "Brightness"};
   static final String[][] VALUES = {{"Off", "On"}, Rule.MODES, Rule.TIMES, Rule.SPEEDS, Rule.LEVELS};
 
   final List<String[]> apps = new ArrayList<>(); // package, name
@@ -38,6 +38,7 @@ public class Main extends Activity {
 
   @Override public void onCreate(Bundle b) {
     super.onCreate(b);
+    Lang.load(this);
     view = new Screen(this);
     view.setFocusable(true);
     view.setFocusableInTouchMode(true); // or Android uses the first arrow key only to leave touch mode
@@ -107,9 +108,9 @@ public class Main extends Activity {
    *  With the helper one file is enough: the helper carries the app of the same version. */
   List<String[]> downloads() {
     List<String[]> l = new ArrayList<>();
-    if (helperOld()) l.add(new String[]{"Lights " + latest() + " is out", HELPER_URL, "Press OK to download app and helper"});
-    else if (appOld()) l.add(new String[]{"Lights " + latest() + " is out", APP_URL, "Press OK to download"});
-    if (!l.isEmpty()) l.add(new String[]{"Separate files", LATEST, "Not recommended. Opens GitHub"});
+    if (helperOld()) l.add(new String[]{Lang.tr("Lights {0} is out", latest()), HELPER_URL, "Press OK to download app and helper"});
+    else if (appOld()) l.add(new String[]{Lang.tr("Lights {0} is out", latest()), APP_URL, "Press OK to download"});
+    if (!l.isEmpty()) l.add(new String[]{Lang.tr("Separate files"), LATEST, "Not recommended. Opens GitHub"});
     return l;
   }
 
@@ -141,7 +142,7 @@ public class Main extends Activity {
   String wifi() { return Events.read(wifiFile()); }
   void setWifi(boolean off) {
     try (java.io.FileWriter w = new java.io.FileWriter(wifiFile())) { w.write(off ? "off\n" : "on\n"); }
-    catch (java.io.IOException e) { android.widget.Toast.makeText(this, "Could not save", android.widget.Toast.LENGTH_LONG).show(); }
+    catch (java.io.IOException e) { android.widget.Toast.makeText(this, Lang.tr("Could not save"), android.widget.Toast.LENGTH_LONG).show(); }
     view.invalidate();
   }
   /** What the helper last did, so the page can say when it is done. */
@@ -152,7 +153,7 @@ public class Main extends Activity {
   boolean blue() { return "on".equals(Events.read(blueFile())); }
   void setBlue(boolean on) {
     try (java.io.FileWriter w = new java.io.FileWriter(blueFile())) { w.write(on ? "on\n" : "off\n"); }
-    catch (java.io.IOException e) { android.widget.Toast.makeText(this, "Could not save", android.widget.Toast.LENGTH_LONG).show(); }
+    catch (java.io.IOException e) { android.widget.Toast.makeText(this, Lang.tr("Could not save"), android.widget.Toast.LENGTH_LONG).show(); }
     view.invalidate();
   }
   String blueDone() { return Events.read(new File(Events.dir(this), "blue")); }
@@ -173,17 +174,17 @@ public class Main extends Activity {
   void setKeypad(int i) {
     if (keypadSwitch().isEmpty()) return;
     try (java.io.FileWriter w = new java.io.FileWriter(keypadFile())) { w.write(KEYPAD[i] + " " + System.currentTimeMillis() + "\n"); }
-    catch (java.io.IOException e) { android.widget.Toast.makeText(this, "Could not save", android.widget.Toast.LENGTH_LONG).show(); }
+    catch (java.io.IOException e) { android.widget.Toast.makeText(this, Lang.tr("Could not save"), android.widget.Toast.LENGTH_LONG).show(); }
     view.invalidate();
   }
 
   /** Where sound goes: "auto" (the phone decides), "speaker" or "bluetooth". The helper reads it. */
-  static final String[] SOUND = {"auto", "speaker", "bluetooth"}, SOUND_NAMES = {"Auto", "Speaker", "Bluetooth"};
+  static final String[] SOUND = {"auto", "speaker", "bluetooth"}, SOUND_NAMES = {"Auto|sound", "Speaker", "Bluetooth"};
   File soundFile() { return new File(getFilesDir(), "sound"); }
   int sound() { int i = Arrays.asList(SOUND).indexOf(Events.read(soundFile())); return Math.max(i, 0); }
   void setSound(int i) {
     try (java.io.FileWriter w = new java.io.FileWriter(soundFile())) { w.write(SOUND[i] + "\n"); }
-    catch (java.io.IOException e) { android.widget.Toast.makeText(this, "Could not save", android.widget.Toast.LENGTH_LONG).show(); }
+    catch (java.io.IOException e) { android.widget.Toast.makeText(this, Lang.tr("Could not save"), android.widget.Toast.LENGTH_LONG).show(); }
     view.invalidate();
   }
   String soundDone() { return Events.read(new File(Events.dir(this), "sound")); }
@@ -239,7 +240,7 @@ public class Main extends Activity {
   }
 
   void keep() {
-    if (!front.save(this)) android.widget.Toast.makeText(this, "Could not save", android.widget.Toast.LENGTH_LONG).show();
+    if (!front.save(this)) android.widget.Toast.makeText(this, Lang.tr("Could not save"), android.widget.Toast.LENGTH_LONG).show();
     view.invalidate();
   }
 
@@ -369,14 +370,14 @@ public class Main extends Activity {
       else more.add(new String[]{p, name, said != null ? "Removed" : sends ? "System app" : "No notifications"});
     }
     if (Events.helper(this)) for (String[] e : Events.ROWS)
-      if (Boolean.FALSE.equals(Rule.listed(this, e[0]))) more.add(new String[]{e[0], e[1], "Removed"});
+      if (Boolean.FALSE.equals(Rule.listed(this, e[0]))) more.add(new String[]{e[0], Lang.tr(e[1]), "Removed"});
     more.sort((x, y) -> x[1].compareToIgnoreCase(y[1]));
     apps.sort((x, y) -> {
       boolean a = Rule.own(this, x[0]), b = Rule.own(this, y[0]);
       return a != b ? (a ? -1 : 1) : x[1].compareToIgnoreCase(y[1]);
     });
     if (Events.helper(this)) for (int i = Events.ROWS.length - 1; i >= 0; i--)
-      if (!Boolean.FALSE.equals(Rule.listed(this, Events.ROWS[i][0]))) apps.add(0, Events.ROWS[i]);
+      if (!Boolean.FALSE.equals(Rule.listed(this, Events.ROWS[i][0]))) apps.add(0, new String[]{Events.ROWS[i][0], Lang.tr(Events.ROWS[i][1])});
     for (int i = apps.size() - 1; i >= 0; i--) apps.addAll(i + 1, Rule.people(this, apps.get(i)[0]));
     apps.add(new String[]{ADD_ROW, "Add to list"});
     // Where Calls and SMS will be once the helper is there, so nobody has to scroll for it.
@@ -558,7 +559,7 @@ public class Main extends Activity {
 
   void open(String url) {
     try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))); }
-    catch (ActivityNotFoundException e) { android.widget.Toast.makeText(this, "No browser found", android.widget.Toast.LENGTH_LONG).show(); }
+    catch (ActivityNotFoundException e) { android.widget.Toast.makeText(this, Lang.tr("No browser found"), android.widget.Toast.LENGTH_LONG).show(); }
   }
 
   void toggle(int i) { lamp = i; sel = 0; rule.lamps ^= 1 << i; saved(); }
@@ -670,6 +671,7 @@ public class Main extends Activity {
     void option(Canvas c, int i, float y, float h, String label, String value) {
       boolean on = m.sel == i;
       if (on) selected(c, y, h);
+      label = Lang.tr(label); value = Lang.tr(value);
       text(c, label, 16, y + h / 2 + 7, 20, WHITE, Paint.Align.LEFT, 134);
       arrow(c, 170, y + h / 2, -1, on ? WHITE : GREY); arrow(c, 298, y + h / 2, 1, on ? WHITE : GREY);
       text(c, value, 234, y + h / 2 + 7, 19, on ? 0xffd9eef0 : GREY, Paint.Align.CENTER, 112);
@@ -690,26 +692,68 @@ public class Main extends Activity {
       boolean on = i == m.sel;
       if (on) { selected(c, y, 56); p.setColor(WHITE); c.drawCircle(x - 15, y + 28, 5, p); }
       text(c, name, x, y + 25, 22, WHITE, Paint.Align.LEFT, max);
-      text(c, sub, x, y + 44, 15, on ? 0xffd9eef0 : GREY, Paint.Align.LEFT, max);
+      text(c, Lang.tr(sub), x, y + 44, 15, on ? 0xffd9eef0 : GREY, Paint.Align.LEFT, max);
     }
 
     /** Label on the left, value on the right, one per line. */
     void table(Canvas c, float y, String... pairs) {
       for (int i = 0; i + 1 < pairs.length; i += 2, y += 26) {
-        text(c, pairs[i], 16, y, 17, GREY, Paint.Align.LEFT, 160);
+        text(c, Lang.tr(pairs[i]), 16, y, 17, GREY, Paint.Align.LEFT, 160);
         text(c, pairs[i + 1], 304, y, 17, WHITE, Paint.Align.RIGHT, 140);
       }
     }
 
-    void note(Canvas c, float y, String... lines) { for (String s : lines) { text(c, s, 16, y, 17, GREY, Paint.Align.LEFT, 290); y += 23; } }
+    void note(Canvas c, float y, String... lines) { note(c, y, H - 50, lines); }
+    void note(Canvas c, float y, float end, String... lines) { words(c, 16, y, 17, 23, 290, end, lines); }
+
+    /** Lines of text. In English they are drawn as they stand here. For another language those up to an empty one
+     *  are one text: it is broken into lines again, in smaller letters if it would go below end. */
+    void words(Canvas c, float x, float y, float size, float step, float max, float end, String... lines) {
+      List<String> out = Arrays.asList(lines);
+      if (!Lang.english()) {
+        List<String> parts = new ArrayList<>();
+        String part = "";
+        for (String s : lines) {
+          if (!s.trim().isEmpty()) { part += (part.isEmpty() ? "" : " ") + s.trim(); continue; }
+          if (!part.isEmpty()) parts.add(Lang.tr(part));
+          part = ""; parts.add("");
+        }
+        if (!part.isEmpty()) parts.add(Lang.tr(part));
+        for (float full = size, high = step; ; size--, step = high * size / full) {
+          out = wrap(parts, size, max);
+          if (y + (out.size() - 1) * step <= end || size <= 11) break;
+        }
+      }
+      for (String s : out) { text(c, s, x, y, size, GREY, Paint.Align.LEFT, max); y += step; }
+    }
+
+    List<String> wrap(List<String> parts, float size, float max) {
+      List<String> out = new ArrayList<>();
+      p.setTextSize(size);
+      for (String part : parts) for (String l : part.split("\n", -1)) {
+        String line = "";
+        for (String w : l.split(" ")) {
+          String more = line.isEmpty() ? w : line + " " + w;
+          if (!line.isEmpty() && p.measureText(more) > max) { out.add(line); line = w; } else line = more;
+        }
+        out.add(line);
+      }
+      return out;
+    }
 
     // The front screen in small, made by dev/front-preview.js with the front screen's own drawing code.
-    static final String LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZČĆŠŽĐ0123456789-.' ", WIDTHS = "444444443444554444454555554445543444444443112";
+    static final String LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZČĆŠŽĐ0123456789-.' ÁÄĎÉĚËÍŇŃÑÓÖŘŤÚŮÜÝŹŻ", WIDTHS = "44444444344455444445455555444554344444444311244444435554445444555";
     static final int TEXT = 118;
     final Map<String, Bitmap> pictures = new HashMap<>();
 
+    /** Pictures with words in them there are in each language. */
+    String asset(String name) throws java.io.IOException {
+      String own = name + "-" + Lang.code + ".png";
+      return "front/" + (Arrays.asList(m.getAssets().list("front")).contains(own) ? own : name + ".png");
+    }
+
     Bitmap picture(String name) {
-      if (!pictures.containsKey(name)) try (java.io.InputStream in = m.getAssets().open("front/" + name + ".png")) { pictures.put(name, BitmapFactory.decodeStream(in)); }
+      if (!pictures.containsKey(name)) try (java.io.InputStream in = m.getAssets().open(asset(name))) { pictures.put(name, BitmapFactory.decodeStream(in)); }
       catch (java.io.IOException e) { pictures.put(name, null); }
       return pictures.get(name);
     }
@@ -751,7 +795,7 @@ public class Main extends Activity {
 
     /** What is being typed, with a cursor when the next letter can come. */
     String search(String hint) {
-      return m.typed.isEmpty() ? hint : "Search: " + m.typed.substring(0, 1).toUpperCase() + m.typed.substring(1) + (m.lastKey >= 0 && SystemClock.uptimeMillis() - m.pressed < AGAIN ? "" : "|");
+      return m.typed.isEmpty() ? Lang.tr(hint) : Lang.tr("Search:") + " " + m.typed.substring(0, 1).toUpperCase() + m.typed.substring(1) + (m.lastKey >= 0 && SystemClock.uptimeMillis() - m.pressed < AGAIN ? "" : "|");
     }
 
     @Override protected void onDraw(Canvas c) {
@@ -766,17 +810,17 @@ public class Main extends Activity {
           {"Front screen", m.frontSummary()},
           {"Notifications", m.allowed ? "Colours for each app" : "Needs notification access"},
           {"Tweaks", helper ? "Keypad backlight and more" : "Keypad backlight. Needs the helper"},
-          {"Battery", Events.read(new File(BAT, "capacity")) + " %, " + (Events.read(new File(BAT, "status")).equals("Charging") ? "charging " + m.charge() : "using " + m.milliamps() + " mA")},
+          {"Battery", Events.read(new File(BAT, "capacity")) + " %, " + (Events.read(new File(BAT, "status")).equals("Charging") ? Lang.tr("charging {0}", m.charge()) : Lang.tr("using {0} mA", m.milliamps()))},
           {"Helper", helper ? (m.helperBehind() ? "Older than Lights. Update it" : "Installed") : "Calls, SMS, charging. Not installed"},
           {"Updates", m.updatesSummary()}};
-        for (int i = 0; i < 6; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, rows[i][0], rows[i][1], i == 5 ? 200 : 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
-        text(c, "Version " + m.version(), 304, 46 + 5 * 56 + 44, 15, m.sel == 5 ? 0xffd9eef0 : GREY, Paint.Align.RIGHT, 90); // on the Updates row
+        for (int i = 0; i < 6; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, Lang.tr(rows[i][0]), rows[i][1], i == 5 ? 200 : 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
+        text(c, Lang.tr("Version {0}", m.version()), 304, 46 + 5 * 56 + 44, 15, m.sel == 5 ? 0xffd9eef0 : GREY, Paint.Align.RIGHT, 90); // on the Updates row
         postInvalidateDelayed(helper ? 2000 : 1000); // live battery numbers; notices when the helper is installed
       } else if (m.screen == FRONT && !m.frontReady()) {
         title = "Front screen"; right = "Help";
-        note(c, 76, "Clock, messages, calls, alarm, music", "and weather in retro dots, on the", "outer screen of the closed phone.", "");
-        if (helper) note(c, 168, "It needs the newest helper.", "Press OK to download it.");
-        else note(c, 168, "It needs the helper, because that", "screen is on the Sailfish side.", "Press OK to install it.");
+        note(c, 76, 150, "Clock, messages, calls, alarm, music", "and weather in retro dots, on the", "outer screen of the closed phone.", "");
+        if (helper) note(c, 168, 236, "It needs the newest helper.", "Press OK to download it.");
+        else note(c, 168, 236, "It needs the helper, because that", "screen is on the Sailfish side.", "Press OK to install it.");
         preview(c, 252, "clock", "", true);
         tap(0, 46, 320, H - 44, () -> m.helperPage(FRONT));
         postInvalidateDelayed(1000); // notices when it is there
@@ -811,14 +855,14 @@ public class Main extends Activity {
         String[] pictures = {clock, clock, f.mine ? "message" : "news", f.hidden ? "hidden" : "message", f.dark ? null : f.hidden ? "hidden" : "message", new String[]{"music", "volume", clock}[f.music], "weather"};
         int at = Math.min(m.sel, WEATHER);
         preview(c, 274, pictures[at], at == WEATHER ? city : "", on && (at != WEATHER || !city.isEmpty()));
-        for (int i = 0; i < words[at].length; i++) text(c, words[at][i], TEXT, 289 + i * 21, 16, GREY, Paint.Align.LEFT, 198);
+        words(c, TEXT, 289, 16, 21, 198, H - 44, words[at]);
       } else if (m.screen == GUIDE) {
         title = "What it shows";
         for (int i = 0; i < 3; i++) {
           String[] g = PAGES[m.sel + i]; float y = 48 + i * 112;
           preview(c, y, g[0], g[0].equals("weather") ? "Zagreb" : "", true);
-          text(c, g[1], TEXT, y + 20, 18, WHITE, Paint.Align.LEFT, 198);
-          for (int j = 2; j < g.length; j++) text(c, g[j], TEXT, y + 44 + (j - 2) * 21, 16, GREY, Paint.Align.LEFT, 198);
+          text(c, Lang.tr(g[1]), TEXT, y + 20, 18, WHITE, Paint.Align.LEFT, 198);
+          words(c, TEXT, y + 44, 16, 21, 198, y + 104, Arrays.copyOfRange(g, 2, g.length));
         }
         text(c, (m.sel > 0 ? "\u25b2" : "") + (m.sel < PAGES.length - 3 ? " \u25bc" : ""), 304, H - 16, 15, TEAL, Paint.Align.RIGHT, 60);
         tap(0, 46, 320, H - 44, () -> { m.sel = (m.sel + 1) % (PAGES.length - 2); invalidate(); });
@@ -826,8 +870,8 @@ public class Main extends Activity {
         title = "Weather"; Front f = m.front; int n = f.places.size();
         for (int i = 0; i < m.count(); i++) {
           float y = 46 + i * 56; int at = i;
-          String first = i < n && f.places.get(i).equals(f.place) ? "Shows first" : "", in = i < n ? f.where.get(i) : "";
-          if (i == n) row(c, i, y, "Add a city", "Up to three", 270);
+          String first = i < n && f.places.get(i).equals(f.place) ? Lang.tr("Shows first") : "", in = i < n ? f.where.get(i) : "";
+          if (i == n) row(c, i, y, Lang.tr("Add a city"), "Up to three", 270);
           else row(c, i, y, Front.name(f.places.get(i)), in.isEmpty() || first.isEmpty() ? in + first : first + ", " + in, 270);
           tap(0, y, 320, y + 56, () -> m.city(at));
         }
@@ -836,7 +880,7 @@ public class Main extends Activity {
       } else if (m.screen == CITY) {
         title = search("Type your city"); left = m.typed.isEmpty() ? "Back" : "Delete";
         if (m.typed.trim().length() < 2) note(c, 80, "Type its first letters, as in an old", "text message: 6 is M, 6 twice is N.", "", "open-meteo.com does the search. It", "gets the letters you type, and for", "the forecast where the city is.", "Nothing else about you.");
-        else if (m.looking) { turns = true; text(c, "Searching...", 16, 80, 17, GREY, Paint.Align.LEFT, 250); }
+        else if (m.looking) { turns = true; text(c, Lang.tr("Searching..."), 16, 80, 17, GREY, Paint.Align.LEFT, 250); }
         else if (m.lost) note(c, 80, "Could not search. Is there internet?");
         else if (m.found.isEmpty()) note(c, 80, "Nothing found.");
         for (int end = scroll(m.found.size()), i = m.top; i < end; i++) {
@@ -850,10 +894,10 @@ public class Main extends Activity {
         String st = Events.read(new File(BAT, "status"));
         boolean charging = st.equals("Charging") || st.equals("Full");
         text(c, Events.read(new File(BAT, "capacity")) + " %", 16, 86, 34, WHITE, Paint.Align.LEFT, 140);
-        text(c, st.equals("Full") ? "Full" : charging ? "Charging " + m.charge() : "Using " + m.milliamps() + " mA now", 304, 70, 18, GREY, Paint.Align.RIGHT, 160);
+        text(c, st.equals("Full") ? Lang.tr("Full|battery") : charging ? Lang.tr("Charging {0}", m.charge()) : Lang.tr("Using {0} mA now", m.milliamps()), 304, 70, 18, GREY, Paint.Align.RIGHT, 160);
         int temp = m.temperature();
         // Batteries like 15 to 35 °C; from about 45 °C on, heat wears them out faster.
-        if (temp > -50) text(c, "Battery " + temp + " °C" + (temp >= 45 ? ", hot" : ""), 304, 94, 18, temp >= 45 ? 0xffe0786f : GREY, Paint.Align.RIGHT, 160);
+        if (temp > -50) text(c, Lang.tr(temp >= 45 ? "Battery {0} °C, hot" : "Battery {0} °C", temp), 304, 94, 18, temp >= 45 ? 0xffe0786f : GREY, Paint.Align.RIGHT, 160);
         if (!helper) {
           note(c, 130, "To see how long the battery lasts", "and what uses it, install the", "helper. Press OK.");
           tap(0, 46, 320, H - 44, () -> m.helperPage(BATTERY));
@@ -868,19 +912,19 @@ public class Main extends Activity {
             String[] names = {"wifi", "mobile", "battery", "alarm", "other"}, words = {"Wi-Fi", "Mobile network", "Battery check", "Alarms", "Other things"};
             int all = 0, top = 0;
             for (int i = 0; i < 5; i++) { int n = v.getOrDefault(names[i], 0); all += n; if (n > v.getOrDefault(names[top], 0)) top = i; }
-            String lasts = "Not known yet"; // needs an hour and 2 % used
+            String lasts = Lang.tr("Not known yet"); // needs an hour and 2 % used
             if (used >= 2 && since >= 3600) {
               float life = 100 / (used * 3600f / since);
-              lasts = life >= 48 ? String.format(Locale.US, "%.1f days", life / 24) : Math.round(life) + " hours";
+              lasts = life >= 48 ? Lang.tr("{0} days", String.format(Locale.US, "%.1f", life / 24)) : Lang.tr("{0} hours", Math.round(life));
             }
-            text(c, "Since unplugged", 16, 136, 15, TEAL, Paint.Align.LEFT, 290);
+            text(c, Lang.tr("Since unplugged"), 16, 136, 15, TEAL, Paint.Align.LEFT, 290);
             table(c, 164,
-              "Time", duration(since),
+              "Time|passed", duration(since),
               "Battery used", used + " %",
               "Full battery lasts", lasts,
-              "Sleeping", Math.max(0, 100 - Math.round(awake * 100f / since)) + " % of the time",
-              "Wake-ups", Math.round(sleeps * 3600f / since) + " an hour", // real ones: each sleep ends in one
-              "Mostly from", all > 0 ? words[top] : "–");
+              "Sleeping", Lang.tr("{0} % of the time", Math.max(0, 100 - Math.round(awake * 100f / since))),
+              "Wake-ups", Lang.tr("{0} an hour", Math.round(sleeps * 3600f / since)), // real ones: each sleep ends in one
+              "Mostly from", all > 0 ? Lang.tr(words[top]) : "–");
           }
         }
       } else if (m.screen == TWEAKS) {
@@ -910,7 +954,7 @@ public class Main extends Activity {
             postInvalidateDelayed(1000); // follows the phone
           } else if (m.sel == 1) {
             String now = m.soundNow();
-            String goes = now.isEmpty() ? "" : "Sound goes to: " + now;
+            String goes = now.isEmpty() ? "" : Lang.tr("Sound goes to: {0}", Lang.tr(now));
             if (snd == 2 && m.noBluetooth()) note(c, 248, goes, "",
               "No Bluetooth device ready for sound.", "Connect it in the phone's Bluetooth", "settings. If it is connected there,", "disconnect it and connect it again.");
             else note(c, 248, goes, "",
@@ -937,7 +981,7 @@ public class Main extends Activity {
         if (m.updates()) {
           if (busy) {
             turns = true;
-            text(c, "Checking...", 16, y + 34, 17, GREY, Paint.Align.LEFT, 250);
+            text(c, Lang.tr("Checking..."), 16, y + 34, 17, GREY, Paint.Align.LEFT, 250);
           } else if (!dl.isEmpty()) lines.add("Then tap the file to install it.");
           else if (!m.latest().isEmpty()) lines.add("Up to date.");
           else if (m.up().getBoolean("failed", false)) lines.add("Could not check. Is there internet?");
@@ -953,8 +997,8 @@ public class Main extends Activity {
         for (int end = scroll(m.apps.size()), i = m.top; i < end; i++) {
           float y = 46 + (i - m.top) * 56; int at = i; String pkg = m.apps.get(i)[0];
           tap(0, y, 320, y + 56, () -> m.open(at));
-          if (pkg.equals(ADD_ROW)) { row(c, i, y, "Add to list", m.more.size() + " not in the list", 270); continue; }
-          if (pkg.equals(HELPER_ROW)) { row(c, i, y, "Calls, SMS, charging", "Install the helper", 270); continue; }
+          if (pkg.equals(ADD_ROW)) { row(c, i, y, Lang.tr("Add to list"), Lang.tr("{0} not in the list", m.more.size()), 270); continue; }
+          if (pkg.equals(HELPER_ROW)) { row(c, i, y, Lang.tr("Calls, SMS, charging"), "Install the helper", 270); continue; }
           Rule r = Rule.load(m, pkg);
           boolean person = Rule.isPerson(pkg); // under their app, a step in
           row(c, i, y, person ? 56 : 36, m.apps.get(i)[1], r.summary(pkg), person ? 176 : 196);
@@ -964,7 +1008,7 @@ public class Main extends Activity {
         title = "Helper";
         String hv = m.helperVersion(); boolean behind = m.helperBehind();
         if (behind) { right = "Update"; postInvalidateDelayed(1000); } // notices when it is done
-        note(c, 80, "The helper" + (hv.contains(".") ? " " + hv : "") + " is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "at the top of Notifications.", "", "The phone's own blue light is " + (m.blue() ? "on." : "off."), m.blue() ? "" : "Want it back? Tweaks, Blue light.", "",
+        note(c, 80, hv.contains(".") ? Lang.tr("The helper {0} is installed.", hv) : "The helper is installed.", "", "Calls, Missed call, SMS, Charging,", "Battery full and Battery low are", "at the top of Notifications.", "", "The phone's own blue light is " + (m.blue() ? "on." : "off."), m.blue() ? "" : "Want it back? Tweaks, Blue light.", "",
           behind ? "It is older than Lights. Press Update," : "New versions: see Updates in the", behind ? "then tap the file to install it." : "menu. One file updates both.");
         tap(0, 46, 320, H - 44, m::ok);
       } else if (m.screen == HELPER) {
@@ -1010,7 +1054,7 @@ public class Main extends Activity {
             c.drawLine(x - 6, 76, x - 2, 81, p); c.drawLine(x - 2, 81, x + 7, 71, p); p.setStyle(Paint.Style.FILL);
           }
           if (here) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(WHITE); c.drawCircle(x, 76, 21, p); p.setStyle(Paint.Style.FILL); }
-          text(c, NAMES[i], x, 116, 14, lit || here ? WHITE : GREY, Paint.Align.CENTER, 58);
+          text(c, Lang.tr(NAMES[i]), x, 116, 14, lit || here ? WHITE : GREY, Paint.Align.CENTER, 58);
           tap(x - 29, 48, x + 29, 128, () -> m.toggle(at));
         }
         boolean people = m.hasPeople(); int h = people ? 32 : 41, last = 134 + (people ? 6 : 5) * h;
@@ -1018,12 +1062,12 @@ public class Main extends Activity {
         for (int i = 0; i < 5; i++) option(c, i + 1, 134 + i * h, h, FIELDS[i], i == 2 ? Rule.time(v[2], m.apps.get(m.app)[0]) : VALUES[i][v[i]]);
         if (people) {
           if (m.sel == 6) selected(c, 134 + 5 * h, h);
-          text(c, "Add a person", 16, 134 + 5.5f * h + 7, 20, WHITE, Paint.Align.LEFT, 270);
+          text(c, Lang.tr("Add a person"), 16, 134 + 5.5f * h + 7, 20, WHITE, Paint.Align.LEFT, 270);
           arrow(c, 298, 134 + 5.5f * h, 1, m.sel == 6 ? WHITE : GREY);
           tap(0, 134 + 5 * h, 320, last, m::choose);
         }
         if (m.sel == m.removeRow()) selected(c, last, h);
-        text(c, "Remove from list", 16, last + h / 2f + 7, 20, WHITE, Paint.Align.LEFT, 290);
+        text(c, Lang.tr("Remove from list"), 16, last + h / 2f + 7, 20, WHITE, Paint.Align.LEFT, 290);
         tap(0, last, 320, last + h, m::remove);
         if (test) postInvalidateDelayed(50);
         if (!Player.reachable()) title = "Lights can't be reached";
@@ -1038,9 +1082,10 @@ public class Main extends Activity {
       }
       turns |= slow(waits);
       if (turns) spinner(c);
+      if (m.screen != EDIT && m.screen != CITY && m.screen != PEOPLE || title.startsWith("Lights can")) title = Lang.tr(title); // not the name of an app
       text(c, title, 16, 30, 18, TEAL, Paint.Align.LEFT, turns ? 256 : 288);
-      text(c, left, 16, H - 16, 17, TEAL, Paint.Align.LEFT, 120);
-      text(c, right, 304, H - 16, 17, TEAL, Paint.Align.RIGHT, 120);
+      text(c, Lang.tr(left), 16, H - 16, 17, TEAL, Paint.Align.LEFT, 120);
+      text(c, Lang.tr(right), 304, H - 16, 17, TEAL, Paint.Align.RIGHT, 120);
       tap(0, H - 44, 160, H, m::back); tap(160, H - 44, 320, H, m::action);
     }
 

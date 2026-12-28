@@ -5,7 +5,7 @@
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(root, 'assets/front');
 const D = new Function(fs.readFileSync(path.join(root, 'helper/front/Draw.js'), 'utf8').replace('.pragma library', '') +
-  ';return { news, newsLines, face, board, dotsMid, bigClock, weather, word, music, musicLines, alarm, clear, clearLines, dots, dot, wide, clock, glow, BIG, BOLT, YELLOW, SMALL, WHITE, BLUE }')();
+  ';return { tr, news, newsLines, face, board, dotsMid, bigClock, weather, word, setLanguage, music, musicLines, alarm, clear, clearLines, dots, dot, wide, clock, glow, BIG, BOLT, YELLOW, SMALL, WHITE, BLUE }')();
 
 function png(file, w, h, at) { // at(x, y) = colour as 0xRRGGBB, or -1 for none
   const seen = new Map(), rows = Buffer.alloc((w + 1) * h);
@@ -59,7 +59,17 @@ page('hidden', message('New messages', 'WhatsApp', '#22c55e', '3'));
 page('news', message('Daily News', 'Daily News', '#a8a8a8', ''));
 page('weather', c => D.weather(c, { city: '', now: 8, code: 3, day: true, high: 9, low: 6 }, 0));
 
-const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZČĆŠŽĐ0123456789-.' ", glyphs = [...letters].map(l => D.word(l));
+// The ones with words in them, once more for each language there is
+for (const language of ['cs']) {
+  D.setLanguage(language);
+  page('clock-' + language, clock);
+  page('plain-' + language, c => D.face(c, t, 79, true, null));
+  page('alarm-' + language, c => D.alarm(c, 7, 0, 'ALARM', true));
+  page('hidden-' + language, message(D.tr('New messages'), 'WhatsApp', '#22c55e', '3'));
+  D.setLanguage('en');
+}
+
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZČĆŠŽĐ0123456789-.' ÁÄĎÉĚËÍŇŃÑÓÖŘŤÚŮÜÝŹŻ", glyphs = [...letters].map(l => D.word(l));
 png(path.join(out, 'letters.png'), letters.length * 6, 8, (x, y) => glyphs[Math.floor(x / 6)].cells.some(c => c[0] === x % 6 && c[1] + 3 === y) ? 0xffffff : -1);
 console.log('LETTERS = "' + letters + '", WIDTHS = "' + glyphs.map((g, i) => letters[i] === ' ' ? 2 : g.width).join('') + '"');
 
