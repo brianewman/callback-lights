@@ -4,6 +4,11 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.2.1 (2026-12-29): Long links no longer freeze the screen
+
+### Fixed
+- **Message text could freeze the phone's screen**: a message with a very long link, or with many emojis in a row, could leave the home screen black for several minutes. Such messages now show at once. It could only happen with **Message text** set to shown.
+
 ## 2.2 (2026-12-29): Read your messages with the phone closed
 
 ### New

@@ -1,0 +1,1 @@
+Front screen: a message with a very long link, or many emojis in a row, could freeze the phone's home screen for minutes when Message text was on. Fixed.
