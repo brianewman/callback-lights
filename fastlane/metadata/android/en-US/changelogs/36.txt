@@ -1,0 +1,1 @@
+Front screen: message text can wait until you press volume up, so that nobody nearby reads it first. Holding volume up on a message turns the page. Everything about messages is now on a page of its own.

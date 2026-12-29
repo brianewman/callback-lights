@@ -154,18 +154,19 @@ With the phone closed, the volume keys do this (**Help** on the Front screen pag
 | | Volume up | Volume down |
 |---|---|---|
 | Clock, weather and other pages | next page | previous page |
-| Message or missed call | rest of a long message, then next page | asks **CLEAR?** Volume down again clears it, volume up or waiting keeps it |
+| Message or missed call | the text or the rest of it, then next page; held: next page | asks **CLEAR?** Volume down again clears it, volume up or waiting keeps it |
 | Music | next song, held: next page | previous song, held: previous page |
 | Music, with **Keys: volume** | louder, held: next page | quieter, held: previous page |
 | Alarm | snooze | snooze |
 
 In Lights you choose:
 
+- **Messages** opens a page of its own:
+  - **Apps**: all of them, or **My apps**, only those whose lights are on in Notifications. That keeps out news you don't need. Calls always show
+  - **Names**: shown, or hidden, so that only the app and the number of messages can be read from the closed phone. Then the text of a message does not show either
+  - **Message text**: hidden, shown, or after a key. It is hidden until you turn it on. **Shown**: the text is there as soon as the message comes, so anyone near the closed phone can read it. **After a key**: first only who wrote and in which app, and volume up shows the text; when something new comes in that chat, its text waits for the key again. The page has who wrote, the text and how long ago it came. A long text goes on with volume up, on up to three pages, and a short one is big and in the middle. The most used emojis are drawn in dots, similar ones as the nearest of them, and others are left out. How much of a long message there is depends on the app that sent it. With names hidden the text never shows
+  - **New message**: lights the closed phone for about ten seconds, or stays dark until you press a volume key. In quiet hours, and while the phone is set to **Do not disturb**, it stays dark, except for the **Exceptions** you chose for the quiet hours
 - **Signal, Wi-Fi**: the signs above the clock, shown or hidden. Hidden leaves the date, the time and the battery, and the front screen then does not look at the network at all
-- **Apps**: all of them, or **My apps**, only those whose lights are on in Notifications. That keeps out news you don't need. Calls always show
-- **Names**: shown, or hidden, so that only the app and the number of messages can be read from the closed phone. Then the text of a message does not show either
-- **Message text**: hidden, or shown. It is hidden until you turn it on, because anyone who sees the closed phone can then read your messages. Shown, the page has who wrote, the text and how long ago it came. A long text goes on with volume up, on up to three pages, and a short one is big and in the middle. The most used emojis are drawn in dots, similar ones as the nearest of them, and others are left out. How much of a long message there is depends on the app that sent it
-- **New message**: lights the closed phone for about ten seconds, or stays dark until you press a volume key. In quiet hours, and while the phone is set to **Do not disturb**, it stays dark, except for the **Exceptions** you chose for the quiet hours
 - **Music**: on its page the volume keys change the song, or the volume, which the page then shows all the time. Held, they turn the page, and on a dark screen the first press only lights it. Hidden: no page for music, and the volume keys turn the pages. The volume goes no higher than the level from which the phone warns about loud music, until you have accepted that warning on the open phone
 - **Weather**: up to three cities, or off. Left and right on that row pick the city that shows first, OK adds and removes cities. **My location**, the first choice under Add a city, is the town nearest to wherever the phone is, with a small pin beside its name; it needs **Location** turned on in the phone's settings. Close the phone while you are on that row and the front screen starts with that city; after that it starts with the clock again. The page after the clock is the next alarm, if one is set, and then come the cities. An alarm set within the last minute shows first, once
 
@@ -233,7 +234,7 @@ Lights goes online only for these things, all off at first:
 - **Weather** on the front screen: when you look for your city, open-meteo.com gets the letters you type. After that it is asked for the forecast of your cities, by their position to about a kilometre, once an hour at most, and only when you look at the front screen or choose the weather in Lights. When you add a city it is asked at once. It sees your IP address too. Without a city nothing is asked.
 - **My location**, only if you choose it for the weather: the front screen then asks the phone where it is, once an hour at most, by the networks around it and with the phone's own location service. It looks up the nearest town in a list that comes with the helper, and only that town is kept and asked for at open-meteo.com. More than 40 km from any town on the list it uses the position rounded to about 10 km.
 
-The front screen shows who wrote or called. It shows the text of a message only if you set **Message text** to shown. The text is not saved and not sent anywhere: the page takes it from the phone's own list of notifications and keeps it in memory for as long as the notification is there. With **Names** set to hidden it shows only the app. To count new messages it keeps a number for each person under a code made from the name, not the name itself.
+The front screen shows who wrote or called. It shows the text of a message only if you set **Message text** to shown or after a key. The text is not saved and not sent anywhere: the page takes it from the phone's own list of notifications and keeps it in memory for as long as the notification is there. With **Names** set to hidden it shows only the app. To count new messages it keeps a number for each person under a code made from the name, not the name itself.
 
 Android warns that notification access lets an app read and answer messages. Lights uses only which app a notification came from, its title and chat ID (to tell who wrote), whether it is silent or ongoing, and when it goes away. The app does not read the message itself; only the front screen does, as above. Recent names are kept in memory only; the name and chat ID are saved only for the people you add, and removing the person deletes them.
 

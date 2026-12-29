@@ -4,6 +4,16 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.2.2 (2026-12-29): Message text only when you ask for it
+
+### New
+- **Message text, After a key**: the closed phone first shows only who wrote and in which app, and volume up shows the text. So nobody nearby reads it before you do. When something new comes in that chat, its text waits for the key again. Thanks to brianewman.
+- **Hold volume up on a message** and the next page comes at once, whatever is left to read. Thanks to brianewman.
+
+### Changed
+- **Front screen** in Lights is easier to read: everything about messages is now on a page of its own, **Messages**: which apps, names, message text and new messages. Your choices stay as they were.
+- With **Names** hidden, **Message text** says Hidden too, as the text does not show then. Your choice comes back with the names.
+
 ## 2.2.1 (2026-12-29): Long links no longer freeze the screen
 
 ### Fixed
