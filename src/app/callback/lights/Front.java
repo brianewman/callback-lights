@@ -17,7 +17,7 @@ class Front {
   static final String[] MUSIC = {"songs", "volume", "hidden"};
   int music;
   /** Name|latitude|longitude, and |F where Fahrenheit is usual: the city that shows first. Without weather place is empty; city stays, to come back to. */
-  String place = "", city = "", apps = "all", quiet = "", language = "", id = "";
+  String place = "", city = "", apps = "all", quiet = "", except = "", language = "", id = "";
   /** All cities, in the order they were added, and the country of each. Every one is a page of the front screen, so not many. */
   static final int MOST = 3;
   final List<String> places = new ArrayList<>(), where = new ArrayList<>();
@@ -40,6 +40,7 @@ class Front {
           case "music": f.music = Math.max(0, Arrays.asList(MUSIC).indexOf(v)); break;
           case "language": f.language = v; break;
           case "quiet": f.quiet = v; break;
+          case "except": f.except = v; break;
           case "place": f.place = v; break;
           case "city": f.city = v; break;
           case "places": if (!v.isEmpty()) f.places.addAll(Arrays.asList(v.split(";"))); break;
@@ -59,11 +60,11 @@ class Front {
   boolean save(Context c) {
     id = String.valueOf(System.currentTimeMillis());
     apps = mine ? mine(c) : "all";
-    quiet = Rule.quiet(c); language = Lang.chosen(c);
+    quiet = Rule.quiet(c); except = String.join(" ", Rule.excepted(c)); language = Lang.chosen(c);
     File f = new File(c.getFilesDir(), "front.new");
     try (FileWriter w = new FileWriter(f)) {
       w.write("id=" + id + "\nview=" + (on ? "on" : "off") + "\nsignal=" + (plain ? "hidden" : "shown") + "\napps=" + apps + "\nnames=" + (hidden ? "hidden" : "shown")
-        + "\ntext=" + (text ? "shown" : "hidden") + "\nmessage=" + (dark ? "dark" : "lights") + "\nmusic=" + MUSIC[music] + "\nlanguage=" + language + "\nquiet=" + quiet + "\nplace=" + place + "\ncity=" + city
+        + "\ntext=" + (text ? "shown" : "hidden") + "\nmessage=" + (dark ? "dark" : "lights") + "\nmusic=" + MUSIC[music] + "\nlanguage=" + language + "\nquiet=" + quiet + "\nexcept=" + except + "\nplace=" + place + "\ncity=" + city
         + "\nplaces=" + String.join(";", places) + "\nwhere=" + String.join(";", where.subList(0, places.size())) + "\n");
     } catch (IOException e) { return false; }
     return f.renameTo(file(c));
@@ -125,11 +126,11 @@ class Front {
     return apps.isEmpty() ? "none" : String.join(" ", apps);
   }
 
-  /** Lights were turned on or off somewhere, the quiet hours changed, or the language. */
+  /** Lights were turned on or off somewhere, the quiet hours or their exceptions changed, or the language. */
   static void changed(Context c) {
     Front f = load(c);
     if (!f.on || f.gaveUp(c)) return; // put together anew when it is turned on
-    if (f.mine && !f.apps.equals(mine(c)) || !f.quiet.equals(Rule.quiet(c)) || !f.language.equals(Lang.chosen(c))) f.save(c);
+    if (f.mine && !f.apps.equals(mine(c)) || !f.quiet.equals(Rule.quiet(c)) || !f.except.equals(String.join(" ", Rule.excepted(c))) || !f.language.equals(Lang.chosen(c))) f.save(c);
   }
 
   private static final List<String> FAHRENHEIT = Arrays.asList("US", "PR", "GU", "VI", "AS", "MP", "BS", "BZ", "KY", "PW", "FM", "MH", "LR");

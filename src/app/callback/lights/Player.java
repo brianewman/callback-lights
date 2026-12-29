@@ -55,7 +55,7 @@ class Player {
       String k = null;
       for (String w : waiting.keySet()) if (k == null || waiting.get(w).start >= waiting.get(k).start) k = w;
       Waiting w = waiting.remove(k);
-      if (SystemClock.elapsedRealtime() >= w.end || Rule.untilQuiet(app) == 0) continue;
+      if (SystemClock.elapsedRealtime() >= w.end || Rule.untilQuiet(app, k) == 0) continue;
       start = w.start; key = k;
       begin(w.rule, k, w.end - w.start, -1);
       return true;
@@ -99,7 +99,7 @@ class Player {
   /** key names what is playing: a notification's key, an event, or "test". */
   static void play(Context c, Rule r, String k) {
     boolean test = k.equals("test");
-    long quiet = test ? -1 : Rule.untilQuiet(c);
+    long quiet = test ? -1 : Rule.untilQuiet(c, k);
     if (quiet == 0 || r.lamps == 0 || !r.on && !test) return;
     app = c.getApplicationContext();
     balance = Rule.balance(app);

@@ -12,7 +12,7 @@ import java.io.File;
 import java.util.*;
 
 public class Main extends Activity {
-  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5, MENU = 6, BATTERY = 7, TWEAKS = 8, UPDATES = 9, FRONT = 10, CITY = 11, GUIDE = 12, CITIES = 13, BALANCE = 14, LANGUAGE = 15;
+  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5, MENU = 6, BATTERY = 7, TWEAKS = 8, UPDATES = 9, FRONT = 10, CITY = 11, GUIDE = 12, CITIES = 13, BALANCE = 14, LANGUAGE = 15, EXCEPT = 16, EXCEPT_ADD = 17;
   static final String ADD_ROW = "+", HELPER_ROW = "!";
   static final String LATEST = "https://github.com/hozemigel/callback-lights/releases/latest";
   static final String HELPER_URL = LATEST + "/download/lights-helper.rpm", APP_URL = LATEST + "/download/lights.apk";
@@ -426,7 +426,7 @@ public class Main extends Activity {
 
   // ---- what the keys do ----
 
-  int count() { return screen == MENU ? ROWS.length : screen == FRONT ? (frontReady() ? WEATHER + 1 : 1) : screen == CITY ? found.size() : screen == CITIES ? Math.min(Front.MOST, front.places.size() + 1) : screen == GUIDE ? PAGES.length - 2 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == BALANCE ? 5 : screen == LANGUAGE ? languages.size() : screen == TWEAKS ? (Events.helper(this) ? 6 : 2) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + (moves() ? 2 : 1); }
+  int count() { return screen == MENU ? ROWS.length : screen == FRONT ? (frontReady() ? WEATHER + 1 : 1) : screen == CITY ? found.size() : screen == CITIES ? Math.min(Front.MOST, front.places.size() + 1) : screen == GUIDE ? PAGES.length - 2 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == BALANCE ? 5 : screen == LANGUAGE ? languages.size() : screen == TWEAKS ? (Events.helper(this) ? 6 : 2) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 4 : screen == EXCEPT ? excepted.size() + 1 : screen == EXCEPT_ADD ? rest.size() : removeRow() + (moves() ? 2 : 1); }
 
   /** On the page of an app, calls or SMS, row 6 leads to its people. */
   boolean hasPeople() { String k = apps.get(app)[0]; return !Rule.isPerson(k) && (!k.startsWith("@") || k.equals(Events.CALL) || k.equals(Events.MISSED) || k.equals(Events.SMS)); }
@@ -520,6 +520,32 @@ public class Main extends Activity {
     Rule.list(this, apps.get(app)[0], false); charging(apps.get(app)[0]); home(""); sel = Math.min(at, apps.size() - 1);
   }
 
+  // ---- apps that light up in quiet hours too ----
+
+  final List<String[]> excepted = new ArrayList<>(), rest = new ArrayList<>(); // package, name: those that do, and those in the list that do not
+
+  void exceptions(int s, int row) {
+    loadApps(); excepted.clear(); rest.clear();
+    Map<String, String> names = new HashMap<>();
+    for (String[] a : more) names.put(a[0], a[1]);
+    for (String[] a : apps) names.put(a[0], a[1]);
+    List<String> had = Rule.excepted(this);
+    for (String p : had) excepted.add(new String[]{p, names.getOrDefault(p, p)});
+    for (String[] a : apps) {
+      String p = a[0];
+      boolean lasts = p.equals(Events.CHARGE) || p.equals(Events.FULL) || p.equals(Events.LOW); // no news from anyone
+      if (!Rule.isPerson(p) && !p.equals(ADD_ROW) && !p.equals(HELPER_ROW) && !lasts && !had.contains(p)) rest.add(a);
+    }
+    screen = s; sel = Math.max(0, Math.min(row, count() - 1)); view.invalidate();
+  }
+
+  void except(int i) {
+    if (screen == EXCEPT_ADD) { if (i < rest.size()) { Rule.except(this, rest.get(i)[0], true); exceptions(EXCEPT, excepted.size()); } }
+    else if (i >= excepted.size()) exceptions(EXCEPT_ADD, 0);
+  }
+
+  void unexcept() { if (sel < excepted.size()) { Rule.except(this, excepted.get(sel)[0], false); exceptions(EXCEPT, sel); } }
+
   void open(int i) {
     if (apps.get(i)[0].equals(ADD_ROW)) { screen = ADD; sel = 0; view.invalidate(); return; }
     if (apps.get(i)[0].equals(HELPER_ROW)) { helperPage(HOME); return; }
@@ -560,6 +586,8 @@ public class Main extends Activity {
     if ((screen == PEOPLE || screen == CITY) && !typed.isEmpty()) { erase(); return; }
     if (screen == CITY) { asking++; if (front.places.isEmpty()) frontPage(WEATHER); else { cities(); sel = front.places.size(); } return; }
     if (screen == CITIES) { frontPage(WEATHER); return; }
+    if (screen == EXCEPT) { screen = QUIET; sel = 3; view.invalidate(); return; }
+    if (screen == EXCEPT_ADD) { exceptions(EXCEPT, excepted.size()); return; }
     if (screen == PEOPLE) { open(app); sel = moves() ? 7 : 6; return; }
     home(screen == EDIT ? apps.get(app)[0] : screen == ADD ? ADD_ROW : screen == HELPER && !Events.helper(this) ? HELPER_ROW : "");
   }
@@ -572,6 +600,7 @@ public class Main extends Activity {
     if (locked()) return;
     if (screen == HELPER) { if (!Events.helper(this) || helperBehind()) download(); }
     else if (screen == UPDATES) check(true);
+    else if (screen == EXCEPT) { unexcept(); return; }
     else if (screen == HOME) { screen = QUIET; sel = 0; }
     else if (screen == EDIT) { if ("test".equals(Player.key)) Player.stop("test"); else Player.play(this, rule, "test"); }
     view.invalidate();
@@ -592,6 +621,8 @@ public class Main extends Activity {
     else if (screen == HOME) open(sel);
     else if (screen == HELPER) { if (Events.helper(this) && !helperBehind()) home(Events.ROWS[0][0]); else download(); }
     else if (screen == ADD) add(sel);
+    else if (screen == QUIET && sel == 3) exceptions(EXCEPT, 0);
+    else if (screen == EXCEPT || screen == EXCEPT_ADD) except(sel);
     else if (screen == EDIT && sel == 0) toggle(lamp);
     else if (screen == PEOPLE) addPerson(sel);
     else if (screen == EDIT && field(sel) == removeRow()) remove();
@@ -629,7 +660,7 @@ public class Main extends Activity {
     if (screen == BALANCE) { balance(sel, d); return; }
     if (screen == TWEAKS) { if (Events.helper(this) || sel == balanceRow()) tweak(d); return; }
     if (screen == FRONT) { if (frontReady()) tune(sel, d); return; }
-    if (screen == BATTERY || screen == CITY || screen == CITIES || screen == GUIDE) return;
+    if (screen == BATTERY || screen == CITY || screen == CITIES || screen == GUIDE || screen == EXCEPT || screen == EXCEPT_ADD || screen == QUIET && sel == 3) return;
     if (screen == UPDATES) { if (sel == 0) setUpdates(!updates()); return; }
     if (screen == MENU || screen == LANGUAGE || screen == HELPER || screen == HOME || screen == ADD || screen == EDIT && field(sel) >= 6 && field(sel) != MOVE) return;
     if (screen == QUIET) {
@@ -1153,6 +1184,19 @@ public class Main extends Activity {
           row(c, i, y, m.more.get(i)[1], m.more.get(i)[2], 270);
           tap(0, y, 320, y + 56, () -> m.add(at));
         }
+      } else if (m.screen == EXCEPT || m.screen == EXCEPT_ADD) {
+        boolean add = m.screen == EXCEPT_ADD;
+        List<String[]> l = add ? m.rest : m.excepted;
+        title = add ? "Add an app" : "Exceptions"; right = !add && m.sel < l.size() ? "Remove" : "";
+        if (add && l.isEmpty()) note(c, 80, "Every app in your list is here already.");
+        for (int end = scroll(m.count()), i = m.top; i < end; i++) {
+          float y = 46 + (i - m.top) * 56; int at = i;
+          if (i == l.size()) row(c, i, y, Lang.tr("Add an app"), "From your list in Notifications", 270);
+          else row(c, i, y, l.get(i)[1], add ? Rule.load(m, l.get(i)[0]).summary(l.get(i)[0]) : "Lights up in quiet hours too", 270);
+          tap(0, y, 320, y + 56, () -> { m.sel = at; m.except(at); invalidate(); });
+        }
+        if (!add && m.count() < 4) note(c, 46 + m.count() * 56 + 34, m.helperBehind() ? new String[]{"For the front screen this needs the", "newest helper: choose Helper in the", "menu and press Update."}
+          : new String[]{"Their lights and the front screen work", "as by day. The sound is set in the", "phone, not here."});
       } else if (m.screen == PEOPLE) {
         title = search("Type a name to search"); left = m.typed.isEmpty() ? "Back" : "Delete";
         if (!m.typed.isEmpty()) { if (m.chats.isEmpty()) note(c, 80, "Nobody found."); }
@@ -1214,11 +1258,17 @@ public class Main extends Activity {
       } else {
         SharedPreferences s = Rule.prefs(m);
         title = "Quiet hours";
-        option(c, 0, 46, 56, "Quiet hours", s.getBoolean("quiet", true) ? "On" : "Off");
-        option(c, 1, 102, 56, "From", String.format("%02d:00", s.getInt("from", 23)));
-        option(c, 2, 158, 56, "To", String.format("%02d:00", s.getInt("to", 7)));
-        if (Front.load(m).on) note(c, 248, "Lights stay off during quiet hours,", "and a new message does not light", "the front screen. Calls still do.");
-        else note(c, 248, "Lights stay off during quiet hours.", "Messages still arrive as usual.");
+        option(c, 0, 46, 50, "Quiet hours", s.getBoolean("quiet", true) ? "On" : "Off");
+        option(c, 1, 96, 50, "From", String.format("%02d:00", s.getInt("from", 23)));
+        option(c, 2, 146, 50, "To", String.format("%02d:00", s.getInt("to", 7)));
+        int n = Rule.excepted(m).size();
+        if (m.sel == 3) selected(c, 196, 50);
+        text(c, Lang.tr("Exceptions"), 16, 228, 20, WHITE, Paint.Align.LEFT, 170);
+        text(c, n == 0 ? Lang.tr("None") : n == 1 ? Lang.tr("1 app") : Lang.tr("{0} apps", n), 304, 228, 19, m.sel == 3 ? 0xffd9eef0 : GREY, Paint.Align.RIGHT, 112);
+        tap(0, 196, 320, 246, () -> m.exceptions(EXCEPT, 0));
+        if (m.sel == 3) note(c, 284, "Apps that light up in quiet hours too.", "Press OK to choose them.");
+        else if (Front.load(m).on) note(c, 284, "Lights stay off during quiet hours,", "and a new message does not light", "the front screen. Calls still do.");
+        else note(c, 284, "Lights stay off during quiet hours.", "Messages still arrive as usual.");
       }
       turns |= slow(waits);
       if (turns) spinner(c);

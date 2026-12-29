@@ -59,7 +59,7 @@ class Rule {
     return prefs(c).contains("l:" + pkg) ? (Boolean) prefs(c).getBoolean("l:" + pkg, true) : null;
   }
 
-  static void list(Context c, String pkg, boolean on) { prefs(c).edit().putBoolean("l:" + pkg, on).apply(); Front.changed(c); }
+  static void list(Context c, String pkg, boolean on) { if (!on) except(c, pkg, false); prefs(c).edit().putBoolean("l:" + pkg, on).apply(); Front.changed(c); }
 
   // A person or group in one app has a rule of their own, under "package/chat". Package names have no slash.
 
@@ -169,6 +169,26 @@ class Rule {
     SharedPreferences p = prefs(c);
     int from = p.getInt("from", 23), to = p.getInt("to", 7);
     return !p.getBoolean("quiet", true) || from == to ? "" : from + "-" + to;
+  }
+
+  /** Apps that light up in quiet hours too, as they were added; calls, missed calls and SMS can be among them. */
+  static List<String> excepted(Context c) {
+    String s = prefs(c).getString("except", "");
+    return new ArrayList<>(s.isEmpty() ? Collections.emptyList() : Arrays.asList(s.split(" ")));
+  }
+
+  static void except(Context c, String pkg, boolean on) {
+    List<String> l = excepted(c);
+    if (l.contains(pkg) == on) return;
+    if (on) l.add(pkg); else l.remove(pkg);
+    prefs(c).edit().putString("except", String.join(" ", l)).apply();
+    Front.changed(c);
+  }
+
+  /** The same for what is playing: a notification's key has the app in it, an event is one itself. */
+  static long untilQuiet(Context c, String key) {
+    String[] k = key.split("\\|");
+    return excepted(c).contains(k.length > 1 && !key.startsWith("@") ? k[1] : key) ? -1 : untilQuiet(c);
   }
 
   /** Milliseconds until quiet hours begin; 0 while they last, -1 when off. */

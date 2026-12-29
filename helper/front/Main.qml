@@ -126,10 +126,12 @@ Rectangle {
     ConfigurationValue { id: disturb; key: "/lipstick/do_not_disturb"; defaultValue: false }
     ConfigurationValue { id: clock; key: "/sailfish/i18n/lc_timeformat24h"; defaultValue: "24"; onValueChanged: D.setTwelve(value === "12") }
 
+    ConfigurationValue { id: except; key: "/apps/lights-cover/except"; defaultValue: "" }                                        // apps that light up then too: packages, @sms, @missed
+
     // No light for a new message then. Calls and alarms are not asked
-    function hush() {
+    function hush(p) {
         var q = quiet.value.split("-"), h = new Date().getHours(), from = Number(q[0]), to = Number(q[1])
-        return !!disturb.value || (q.length === 2 && (from < to ? h >= from && h < to : h >= from || h < to))
+        return !!disturb.value || (q.length === 2 && (" " + except.value + " ").indexOf(" " + p.origin + " ") < 0 && (from < to ? h >= from && h < to : h >= from || h < to))
     }
     // Of the page's own words and the days: chosen in the app
     ConfigurationValue { id: language; key: "/apps/lights-cover/language"; defaultValue: ""; onValueChanged: root.speak() }
@@ -203,7 +205,7 @@ Rectangle {
         var now = Date.now()
         if (busy || alarmState > 0 || now - born < 10000) return
         if (lit || now - darkSince < 1500) { if (now - touched > 60000) return }
-        else if ((news[0].person || !all) && shut && coming.value !== "dark" && !hush()) touched = now
+        else if ((news[0].person || !all) && shut && coming.value !== "dark" && !hush(news[0])) touched = now
         else return
         arrived = now
         begin()
@@ -595,8 +597,9 @@ Rectangle {
     function aside(o) { return o.origin !== "" && (o.fixed || o.rank < 75 || /^(service|progress)$/.test(o.kind)) }
     function wanted(o, missed) {
         if (all) return true
-        return (" " + apps.value + " ").indexOf(" " + (o.origin || (missed ? "@missed" : sms(o) ? "@sms" : "-")) + " ") >= 0
+        return (" " + apps.value + " ").indexOf(" " + from(o, missed) + " ") >= 0
     }
+    function from(o, missed) { return o.origin || (missed ? "@missed" : sms(o) ? "@sms" : "-") }        // as the app names them
     // How many came from one person: the apps keep one notice for a chat and only change it, so each
     // change of its words counts as one more, until the notice goes away (read).
     // WhatsApp says a number itself, but of all it has unread: a notice wiped away is not read there,
@@ -656,7 +659,7 @@ Rectangle {
             var id = [missed ? "missed" : call ? "call" : "", o.app, who].join("\u0001")
             if (call === 1 && callDone !== id) rings = { who: who, app: o.app, id: id }
             if (call === 1 || call === 2 || (!missed && aside(o)) || !wanted(o, missed)) continue       // no news, or from an app that is not to show
-            var one = { id: id, source: missed ? "DotsMissed.qml" : "DotsMessage.qml", who: who, app: o.app, sms: sms(o),
+            var one = { id: id, source: missed ? "DotsMissed.qml" : "DotsMessage.qml", who: who, app: o.app, sms: sms(o), origin: from(o, missed),
                         person: missed || person(o), tint: tint(o), own: o.origin === "",
                         when: o.stamp ? new Date(o.stamp).getTime() : 0, words: o.body, said: many ? Number(many[1]) : o.items, n: o.n }
             if (at[id]) at[id].push(one); else at[id] = [one]
@@ -683,7 +686,7 @@ Rectangle {
         for (var i = 0; i < list.length; i++) {
             var p = list[i], k = ["app", p.source, p.app].join("\u0001"), a = by[k]
             if (!a) {
-                a = by[k] = { id: k, source: p.source, app: p.app, sms: p.sms, person: p.person, tint: p.tint, when: 0, count: 0, all: [] }
+                a = by[k] = { id: k, source: p.source, app: p.app, sms: p.sms, origin: p.origin, person: p.person, tint: p.tint, when: 0, count: 0, all: [] }
                 out.push(a)
             }
             a.when = Math.max(a.when, p.when)

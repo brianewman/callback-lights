@@ -122,6 +122,17 @@ No contacts with a number. = Žádné kontakty s číslem.
 From = Od
 To = Do
 Lights stay off during quiet hours, and a new message does not light the front screen. Calls still do. = V tichých hodinách světla nesvítí a nová zpráva nerozsvítí přední displej. Hovory ano.
+Exceptions = Výjimky
+None = Žádné
+1 app = 1 aplikace
+{0} apps = Aplikací: {0}
+Add an app = Přidat aplikaci
+From your list in Notifications = Ze seznamu v Oznámeních
+Lights up in quiet hours too = Svítí i v tichých hodinách
+Every app in your list is here already. = Všechny aplikace ze seznamu už tu jsou.
+Apps that light up in quiet hours too. Press OK to choose them. = Aplikace, které svítí i v tichých hodinách. Vyberete je stisknutím OK.
+Their lights and the front screen work as by day. The sound is set in the phone, not here. = Jejich světla i přední displej fungují jako ve dne. Zvuk se nastavuje v telefonu, ne tady.
+For the front screen this needs the newest helper: choose Helper in the menu and press Update. = Pro přední displej je potřeba nejnovější pomocník: v nabídce zvolte Pomocník a stiskněte Aktualizovat.
 Lights stay off during quiet hours. Messages still arrive as usual. = V tichých hodinách světla nesvítí. Zprávy chodí jako obvykle.
 
 # Front screen
