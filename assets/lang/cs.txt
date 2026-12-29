@@ -123,6 +123,7 @@ From = Od
 To = Do
 Lights stay off during quiet hours, and a new message does not light the front screen. Calls still do. = V tichých hodinách světla nesvítí a nová zpráva nerozsvítí přední displej. Hovory ano.
 Exceptions = Výjimky
+Off: the lights and the front screen work day and night. = Vypnuto: světla i přední displej fungují ve dne v noci.
 None = Žádné
 1 app = 1 aplikace
 {0} apps = Aplikací: {0}

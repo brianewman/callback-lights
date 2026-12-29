@@ -426,7 +426,7 @@ public class Main extends Activity {
 
   // ---- what the keys do ----
 
-  int count() { return screen == MENU ? ROWS.length : screen == FRONT ? (frontReady() ? WEATHER + 1 : 1) : screen == CITY ? found.size() : screen == CITIES ? Math.min(Front.MOST, front.places.size() + 1) : screen == GUIDE ? PAGES.length - 2 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == BALANCE ? 5 : screen == LANGUAGE ? languages.size() : screen == TWEAKS ? (Events.helper(this) ? 6 : 2) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 4 : screen == EXCEPT ? excepted.size() + 1 : screen == EXCEPT_ADD ? rest.size() : removeRow() + (moves() ? 2 : 1); }
+  int count() { return screen == MENU ? ROWS.length : screen == FRONT ? (frontReady() ? WEATHER + 1 : 1) : screen == CITY ? found.size() : screen == CITIES ? Math.min(Front.MOST, front.places.size() + 1) : screen == GUIDE ? PAGES.length - 2 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == BALANCE ? 5 : screen == LANGUAGE ? languages.size() : screen == TWEAKS ? (Events.helper(this) ? 6 : 2) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? (quiet() ? 4 : 1) : screen == EXCEPT ? excepted.size() + 1 : screen == EXCEPT_ADD ? rest.size() : removeRow() + (moves() ? 2 : 1); }
 
   /** On the page of an app, calls or SMS, row 6 leads to its people. */
   boolean hasPeople() { String k = apps.get(app)[0]; return !Rule.isPerson(k) && (!k.startsWith("@") || k.equals(Events.CALL) || k.equals(Events.MISSED) || k.equals(Events.SMS)); }
@@ -521,6 +521,8 @@ public class Main extends Activity {
   }
 
   // ---- apps that light up in quiet hours too ----
+
+  boolean quiet() { return Rule.prefs(this).getBoolean("quiet", true); }
 
   final List<String[]> excepted = new ArrayList<>(), rest = new ArrayList<>(); // package, name: those that do, and those in the list that do not
 
@@ -1259,16 +1261,19 @@ public class Main extends Activity {
         SharedPreferences s = Rule.prefs(m);
         title = "Quiet hours";
         option(c, 0, 46, 50, "Quiet hours", s.getBoolean("quiet", true) ? "On" : "Off");
-        option(c, 1, 96, 50, "From", String.format("%02d:00", s.getInt("from", 23)));
-        option(c, 2, 146, 50, "To", String.format("%02d:00", s.getInt("to", 7)));
-        int n = Rule.excepted(m).size();
-        if (m.sel == 3) selected(c, 196, 50);
-        text(c, Lang.tr("Exceptions"), 16, 228, 20, WHITE, Paint.Align.LEFT, 170);
-        text(c, n == 0 ? Lang.tr("None") : n == 1 ? Lang.tr("1 app") : Lang.tr("{0} apps", n), 304, 228, 19, m.sel == 3 ? 0xffd9eef0 : GREY, Paint.Align.RIGHT, 112);
-        tap(0, 196, 320, 246, () -> m.exceptions(EXCEPT, 0));
-        if (m.sel == 3) note(c, 284, "Apps that light up in quiet hours too.", "Press OK to choose them.");
-        else if (Front.load(m).on) note(c, 284, "Lights stay off during quiet hours,", "and a new message does not light", "the front screen. Calls still do.");
-        else note(c, 284, "Lights stay off during quiet hours.", "Messages still arrive as usual.");
+        if (!m.quiet()) note(c, 130, "Off: the lights and the front screen", "work day and night."); // the hours and the exceptions stay as they were
+        else {
+          option(c, 1, 96, 50, "From", String.format("%02d:00", s.getInt("from", 23)));
+          option(c, 2, 146, 50, "To", String.format("%02d:00", s.getInt("to", 7)));
+          int n = Rule.excepted(m).size();
+          if (m.sel == 3) selected(c, 196, 50);
+          text(c, Lang.tr("Exceptions"), 16, 228, 20, WHITE, Paint.Align.LEFT, 170);
+          text(c, n == 0 ? Lang.tr("None") : n == 1 ? Lang.tr("1 app") : Lang.tr("{0} apps", n), 304, 228, 19, m.sel == 3 ? 0xffd9eef0 : GREY, Paint.Align.RIGHT, 112);
+          tap(0, 196, 320, 246, () -> m.exceptions(EXCEPT, 0));
+          if (m.sel == 3) note(c, 284, "Apps that light up in quiet hours too.", "Press OK to choose them.");
+          else if (Front.load(m).on) note(c, 284, "Lights stay off during quiet hours,", "and a new message does not light", "the front screen. Calls still do.");
+          else note(c, 284, "Lights stay off during quiet hours.", "Messages still arrive as usual.");
+        }
       }
       turns |= slow(waits);
       if (turns) spinner(c);
