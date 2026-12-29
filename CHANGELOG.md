@@ -12,6 +12,7 @@ To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it c
 
 ### Changed
 - **Front screen** in Lights is easier to read: everything about messages is now on a page of its own, **Messages**: which apps, names, message text and new messages. Your choices stay as they were.
+- How long ago a message came is now in the middle of the page, unless the message goes on and 1/2 is beside it.
 - With **Names** hidden, **Message text** says Hidden too, as the text does not show then. Your choice comes back with the names.
 
 ## 2.2.1 (2026-12-29): Long links no longer freeze the screen

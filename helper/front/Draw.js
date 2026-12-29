@@ -772,7 +772,8 @@ function textPage(ctx, time, l, part, age, tint, app) {
         var one = word(l.lines[0])
         fineOn(ctx, one, Math.floor((64 - one.width) / 2), l.who ? 95 : 87, WHITE)
     } else for (var i = 0; i < l.room && part * l.room + i < l.lines.length; i++) fineOn(ctx, word(l.lines[part * l.room + i]), 1, (l.who ? 63 : 46) + i * l.step, WHITE)
-    fineOn(ctx, word(age), 1, 148, "#a8a8a8")
+    var old = word(age)                                                              // in the middle, or beside 1/2
+    fineOn(ctx, old, l.parts > 1 ? 1 : Math.floor((64 - old.width) / 2), 148, "#a8a8a8")
     if (l.parts > 1) { var n = word((part + 1) + "/" + l.parts); fineOn(ctx, n, 63 - n.width, 148, "#a8a8a8") }
 }
 
