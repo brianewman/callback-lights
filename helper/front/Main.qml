@@ -908,7 +908,7 @@ Rectangle {
     onShutChanged: {
         if (shut) shutNow(); else { endAt = 0; remains = 0 }
         shutAt = shut ? Date.now() : 0
-        if (shut) closed(); else first = 0
+        if (shut) { touched = Date.now(); closed() } else first = 0      // shutting it counts as a key
         if (shut) { if (wipe.running) { wipe.stop(); shimmer.call("KeepLit", [false]) } if (over && lit) letTen(); return }
         sure = false
         shimmer.call("KeepLit", [true])
