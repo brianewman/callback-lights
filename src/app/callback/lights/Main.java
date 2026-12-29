@@ -16,7 +16,7 @@ public class Main extends Activity {
   static final String ADD_ROW = "+", HELPER_ROW = "!";
   static final String LATEST = "https://github.com/hozemigel/callback-lights/releases/latest";
   static final String HELPER_URL = LATEST + "/download/lights-helper.rpm", APP_URL = LATEST + "/download/lights.apk";
-  static final int WHITE = 0xffffffff, GREY = 0xffbababa, TEAL = 0xff8fcdd2, UNLIT = 0xff343a3d;
+  static final int WHITE = 0xffffffff, GREY = 0xffbababa, TEAL = 0xff8fcdd2, UNLIT = 0xff343a3d, FIXED = 0xff8a9296;
   static final int[] COLORS = {0xffc4605a, 0xffcb8850, 0xffcdb260, 0xff68a874, 0xff5a98bb};
   final List<String> languages = new ArrayList<>(); // to choose from, their codes
   static final String[] NAMES = {"Red", "Orange", "Yellow", "Green", "Blue"};
@@ -255,7 +255,7 @@ public class Main extends Activity {
     else if (i == 1) front.plain = !front.plain;
     else if (i == 2) front.mine = !front.mine;
     else if (i == 3) front.hidden = !front.hidden;
-    else if (i == 4) front.text = !front.text;
+    else if (i == 4) { if (front.hidden) return; front.text = !front.text; }      // without names no text: the choice waits until they are back
     else if (i == 5) front.dark = !front.dark;
     else if (i == MUSIC) { // round and round, and hidden is always the last one, whichever of the others was there at first
       int[] order = volumeFirst ? new int[]{1, 0, 2} : new int[]{0, 1, 2};
@@ -760,13 +760,16 @@ public class Main extends Activity {
       return turning != 0;
     }
 
-    void option(Canvas c, int i, float y, float h, String label, String value) {
+    void option(Canvas c, int i, float y, float h, String label, String value) { option(c, i, y, h, label, value, true); }
+
+    /** Not free: another row decides it. It can be stood on, to read why, but not changed. */
+    void option(Canvas c, int i, float y, float h, String label, String value, boolean free) {
       boolean on = m.sel == i;
       if (on) selected(c, y, h);
       label = Lang.tr(label); value = Lang.tr(value);
-      text(c, label, 16, y + h / 2 + 7, 20, WHITE, Paint.Align.LEFT, 134);
-      arrow(c, 170, y + h / 2, -1, on ? WHITE : GREY); arrow(c, 298, y + h / 2, 1, on ? WHITE : GREY);
-      text(c, value, 234, y + h / 2 + 7, 19, on ? 0xffd9eef0 : GREY, Paint.Align.CENTER, 112);
+      text(c, label, 16, y + h / 2 + 7, 20, free ? WHITE : FIXED, Paint.Align.LEFT, 134);
+      if (free) { arrow(c, 170, y + h / 2, -1, on ? WHITE : GREY); arrow(c, 298, y + h / 2, 1, on ? WHITE : GREY); }
+      text(c, value, 234, y + h / 2 + 7, 19, !free ? FIXED : on ? 0xffd9eef0 : GREY, Paint.Align.CENTER, 112);
       tap(148, y, 200, y + h, () -> { m.sel = i; m.change(-1); });
       tap(200, y, 320, y + h, () -> { m.sel = i; m.change(1); });
     }
@@ -960,9 +963,9 @@ public class Main extends Activity {
         boolean old = f.on && f.old(m), failed = f.gaveUp(m), on = f.on && !failed;
         waits = Front.file(m).exists() && !done.endsWith(" " + f.id);
         String[][] rows = {{"Front screen", on ? "On" : "Off"}, {"Signal, Wi-Fi", f.plain ? "Hidden" : "Shown"}, {"Apps", f.mine ? "My apps" : "All"}, {"Names", f.hidden ? "Hidden" : "Shown"},
-          {"Message text", f.text ? "Shown" : "Hidden"}, {"New message", f.dark ? "Stays dark" : "Lights up"},
+          {"Message text", f.text && !f.hidden ? "Shown" : "Hidden"}, {"New message", f.dark ? "Stays dark" : "Lights up"},
           {"Music", new String[]{"Keys: songs", "Keys: volume", "Hidden"}[f.music]}, {"Weather", city.isEmpty() ? "Off" : Front.label(f.place)}};
-        for (int i = 0; i < rows.length; i++) option(c, i, 42 + i * 28.5f, 28.5f, rows[i][0], rows[i][1]);
+        for (int i = 0; i < rows.length; i++) option(c, i, 42 + i * 28.5f, 28.5f, rows[i][0], rows[i][1], i != 4 || !f.hidden);
         String[][] words = {
           old ? new String[]{"Update Sailfish OS first:", "Settings, System, Sailfish", "OS updates. Yours is too old", "to show this. Then turn it", "on here again."}
             : failed ? new String[]{"It turned itself off: the", "phone's home screen had", "trouble with it. Turn it on", "to try once more."}
