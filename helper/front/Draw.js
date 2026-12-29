@@ -345,20 +345,26 @@ function songName(song, band) {
     if (band && t.indexOf(band + " - ") === 0) t = t.slice(band.length + 3)
     return t || s
 }
+// How many letters from the beginning fit, at least one. This runs in the phone's home screen, which stands still
+// meanwhile: so never by measuring the whole of a long text again and again.
+function fits(text, max) {
+    var n = 1
+    while (n < text.length && word(text.slice(0, n + 1)).width <= max) n++
+    return n
+}
+var LONGEST = 700, NAME = 120                                                       // more than three pages can hold, and a name
 function wrap(text, max) {
-    var out = [], line = "", words = text.split(/\s+/)
+    var out = [], line = "", words = text.slice(0, LONGEST).split(/\s+/)
     for (var i = 0; i < words.length; i++) {
         var w = words[i]
         if (!word(w).width) continue
         if (line && word(line + " " + w).width <= max) { line += " " + w; continue }
         if (line) out.push(line)
-        while (word(w).width > max) {
-            var n = w.length - 1
-            while (n > 1 && word(w.slice(0, n)).width > max) n--
+        for (var n = fits(w, max); n < w.length; n = fits(w, max)) {
             out.push(w.slice(0, n))
             w = w.slice(n)
         }
-        line = w
+        line = word(w).width ? w : ""
     }
     if (line) out.push(line)
     return out
@@ -575,7 +581,7 @@ function countdown(ctx, left) {
 // ---------- news: messages, missed calls, a call from a long name ----------
 // "Group: person" becomes two names, the group above in blue. Four lines in all.
 function newsLines(kind, name, app) {
-    var s = latin(name).trim(), m = kind === "message" ? s.match(/^(.+?)\s*:\s+(.+)$/) : null
+    var s = latin(String(name).slice(0, NAME)).trim(), m = kind === "message" ? s.match(/^(.+?)\s*:\s+(.+)$/) : null
     if (/^[+\d][\d\s()\/-]{8,}$/.test(s)) s = twoLines(s)
     var who = wrap(m ? m[2] : s, 62), group = m ? wrap(m[1], 62) : []
     if (!who.length) { who = group; group = [] }
@@ -666,7 +672,7 @@ for (var e = 0; e < EMOJI.length; e++) EMOJI[e].of.split(" ").forEach(function(c
 var HEART = String.fromCharCode(0xE000 + EMOJI.length - 1)
 function emoji(ch) { return EMOJI[ch.charCodeAt(0) - 0xE000] }
 function said(text) {
-    var o = "", s = String(text).replace(/[\uE000-\uF8FF]/g, "")
+    var o = "", s = String(text).slice(0, LONGEST).replace(/\s+/g, " ").replace(/[\uE000-\uF8FF]/g, "")
     s = s.replace(/<3+|[\u2661\u2665\u2763\u2764]|\uD83D[\uDC93\uDC95-\uDC9F\uDDA4]|\uD83E[\uDD0D\uDD0E\uDDE1\uDE75-\uDE77]/g, HEART)
     for (var i = 0; i < s.length; i++) {
         var a = s.charCodeAt(i), b = s.charCodeAt(i + 1), code = a
@@ -683,8 +689,9 @@ function said(text) {
 
 function cut(line, most) {
     if (word(line).width <= most) return line
-    while (line && word(line + "..").width > most) line = line.slice(0, -1)
-    return line.trim() + ".."
+    var n = 0
+    while (n < line.length && word(line.slice(0, n + 1) + "..").width <= most) n++
+    return line.slice(0, n).trim() + ".."
 }
 // Whole; else the first name and the initial of the last one; else cut. Of a number the end says more
 function person(s) {
@@ -703,7 +710,7 @@ function legible(text) {
 // The text on three pages at most. A short one is in the middle: in the board's own dots if it fits there on two lines
 // without breaking a word, else in small letters if it is a single line
 function textLines(name, body, app) {
-    var s = latin(name).trim(), m = s.match(/^(.+?)\s*:\s+(.+)$/), group = m ? m[1] : "", who = m ? m[2] : s
+    var s = latin(String(name).slice(0, NAME)).trim(), m = s.match(/^(.+?)\s*:\s+(.+)$/), group = m ? m[1] : "", who = m ? m[2] : s
     if (!m && app && !sign(app) && s.indexOf(latin(app)) < 0) group = latin(app)
     if (!word(who).width) who = latin(tr("New message"))
     var text = said(body), faces = /[\uE000-\uE0FF]/.test(text)                     // these are higher than letters
