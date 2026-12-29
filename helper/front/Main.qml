@@ -4,9 +4,9 @@
 // A call always wins, then an alarm. Else: missed calls and messages, charging, low battery,
 // the clock, the next alarm, the weather. Volume up shows the next page, down the one before; the cover stays lit.
 // On a message or a missed call volume down asks CLEAR?, and once more takes it away for good.
-// While music plays its page comes first, and there a short press changes the song, a long one the page. Or, as
-// chosen in the app: a short press changes the volume, a long one the page. Pressing both volume keys together
-// switches between the two. Or no such page.
+// While music plays its page comes first, and there a short press changes the track, seeks, toggles play/pause,
+// or changes the volume, as chosen in the app; a long press turns the page. Pressing both volume keys together
+// cycles through the modes. Or no such page.
 import QtQuick 2.6
 import Nemo.Time 1.0
 import org.nemomobile.systemsettings 1.0
@@ -119,6 +119,9 @@ Rectangle {
         }
         litSince = Date.now()
         over = false
+        if (plays && !playing && (!paused || (pausedAt > 0 && litSince - pausedAt >= 300000))) {
+            plays = false; pausedAt = 0; pauseHold.stop(); silence.stop()
+        }
         if (litSince - arrived > 4000) { touched = litSince; handled = true; if (litSince - darkSince >= 4000) { newcomer = null; marks++ } }
         begin()
         tries = 0
@@ -331,12 +334,33 @@ Rectangle {
         hold.stop()
         if (!music || busy || alarmState > 0) return
         if (activeMusicMode === "volume") { if (volume.item) volume.item.step(way); return }
-        if (activeMusicMode === "songs") {
+        if (activeMusicMode === "track") {
             if (way > 0 ? !player.canGoNext : !player.canGoPrevious) return
             if (way > 0) player.next(); else player.previous()
             skip = way
             skipped.restart()
+        } else if (activeMusicMode === "seek") {
+            var appPrefix = "org.mpris.MediaPlayer2.AppSupport."
+            var svc = player.currentService || ""
+            if (svc.indexOf(appPrefix) === 0 && listening.value === "yes") {
+                sendMedia((way > 0 ? "+" : "-") + " " + svc.slice(appPrefix.length))
+            } else {
+                if (!player.canSeek) return
+                player.seek(way * 30000000)
+            }
+            skip = way
+            skipped.restart()
+        } else if (activeMusicMode === "pause") {
+            if (playing) { if (!player.canPause) return; player.pause() }
+            else { if (!player.canPlay) return; player.play() }
+            skip = way
+            skipped.restart()
         }
+    }
+    function sendMedia(cmd) {
+        var x = new XMLHttpRequest()
+        x.open("PUT", "file:///run/callback-lights-tile/media")
+        x.send(cmd)
     }
     // Without that piece of the phone the volume is left to the phone
     Loader { id: volume; source: "Volume.qml" }
@@ -418,14 +442,29 @@ Rectangle {
     // ---------- music ----------
 
     // The phone's own player and Android's come the same way. The page stays 3 s after the music
-    // stops: between two songs some players report a stop.
+    // stops (between two tracks some players report a stop), and 5 min while paused so Keys: pause can resume it.
     property bool plays: false
-    ConfigurationValue { id: musicKeys; key: "/apps/lights-cover/music"; defaultValue: ""; onValueChanged: root.musicMode = "" }       // volume, hidden; anything else: the keys change the song
-    readonly property var musicModes: volume.item ? ["songs", "volume"] : ["songs"]
+    property double pausedAt: 0
+    ConfigurationValue { id: musicKeys; key: "/apps/lights-cover/music"; defaultValue: ""; onValueChanged: root.musicMode = "" }       // seek, pause, volume, hidden; anything else: track
+    ConfigurationValue { id: listening; key: "/apps/lights-cover/listening"; defaultValue: "" }                                        // yes when Android notification listener is connected
+    readonly property var musicModes: {
+        var m = []
+        if (player.canGoNext || player.canGoPrevious) m.push("track")
+        if (player.canSeek) m.push("seek")
+        if (player.canPause || player.canPlay) m.push("pause")
+        if (volume.item) m.push("volume")
+        return m.length > 0 ? m : ["track"]
+    }
     property string musicMode: ""       // temporary override on the music page; "" uses musicKeys.value
-    readonly property string activeMusicMode: musicMode || (musicModes.indexOf(musicKeys.value) >= 0 ? musicKeys.value : "songs")
+    readonly property string activeMusicMode: {
+        if (musicMode && musicModes.indexOf(musicMode) >= 0) return musicMode
+        var pref = musicKeys.value || "track"
+        if (musicModes.indexOf(pref) >= 0) return pref
+        return musicModes[0]
+    }
     readonly property bool showingMusic: lit && !over && (shut || sure) && page.source === "DotsMusic.qml"
-    onShowingMusicChanged: if (!showingMusic) musicMode = ""
+    onShowingMusicChanged: if (!showingMusic && !(paused && musicMode === "pause")) musicMode = ""
+    onPlaysChanged: if (!plays) { pausedAt = 0; musicMode = "" }
     readonly property bool forVolume: activeMusicMode === "volume"
     function nextMusicMode() {
         if (musicModes.length < 2) return
@@ -434,8 +473,21 @@ Rectangle {
     readonly property bool music: plays && musicKeys.value !== "hidden"
     property int skip: 0
     readonly property bool playing: player.playbackStatus === Mpris.Playing
-    onPlayingChanged: if (playing) { silence.stop(); if (!plays) { var first = index === 0; plays = true; if (first) index = 0 } } else silence.restart()
+    readonly property bool paused: player.playbackStatus === Mpris.Paused && !!player.currentService
+    onPlayingChanged: updatePlayback()
+    onPausedChanged: updatePlayback()
+    function updatePlayback() {
+        if (playing) {
+            silence.stop(); pauseHold.stop(); pausedAt = 0
+            if (!showingMusic && musicMode === "pause") musicMode = ""
+            if (!plays) { var first = index === 0; plays = true; if (first) index = 0 }
+        } else if (plays) {
+            if (paused) { silence.stop(); if (!pausedAt) pausedAt = Date.now(); pauseHold.restart() }
+            else { pauseHold.stop(); pausedAt = 0; silence.restart() }
+        }
+    }
     Timer { id: silence; interval: 3000; onTriggered: root.plays = false }
+    Timer { id: pauseHold; interval: 300000; onTriggered: if (root.showingMusic) pauseHold.restart(); else root.plays = false }
     Timer { id: skipped; interval: 900; onTriggered: root.skip = 0 }
     MprisController { id: player }
     function text(v) { return v === undefined || v === null ? "" : typeof v === "object" && v.length !== undefined ? Array.prototype.join.call(v, ", ") : String(v) }
@@ -1206,6 +1258,8 @@ Rectangle {
                 Binding { target: view.item; property: "skip"; value: root.skip; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "most"; value: volume.item ? volume.item.most : 0; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "loud"; value: root.forVolume && volume.item ? volume.item.now : -1; when: modelData === "DotsMusic" }
+                Binding { target: view.item; property: "mode"; value: root.activeMusicMode; when: modelData === "DotsMusic" }
+                Binding { target: view.item; property: "playing"; value: root.playing; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "t"; value: view.on ? root.t : 0 }
             }
         }
