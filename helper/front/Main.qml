@@ -129,10 +129,14 @@ Rectangle {
     ConfigurationValue { id: except; key: "/apps/lights-cover/except"; defaultValue: "" }                                        // apps that light up then too: packages, @sms, @missed
 
     // No light for a new message then. Calls and alarms are not asked
-    function hush(p) {
+    function hush(p) { return !!disturb.value || (quietNow() && !excepted(p)) }
+    function quietNow() {
         var q = quiet.value.split("-"), h = new Date().getHours(), from = Number(q[0]), to = Number(q[1])
-        return !!disturb.value || (q.length === 2 && (" " + except.value + " ").indexOf(" " + p.origin + " ") < 0 && (from < to ? h >= from && h < to : h >= from || h < to))
+        return q.length === 2 && (from < to ? h >= from && h < to : h >= from || h < to)
     }
+    function excepted(p) { return (" " + except.value + " ").indexOf(" " + p.origin + " ") >= 0 }
+    // Of all apps only what people write lights it, unless apps were chosen; in quiet hours what was excepted, whatever it is
+    function lights(p) { return (p.person || !all || (quietNow() && excepted(p))) && !hush(p) }
     // Of the page's own words and the days: chosen in the app
     ConfigurationValue { id: language; key: "/apps/lights-cover/language"; defaultValue: ""; onValueChanged: root.speak() }
     function speak() { D.setLanguage(language.value || "en"); refresh.restart(); pick() }
@@ -205,7 +209,7 @@ Rectangle {
         var now = Date.now()
         if (busy || alarmState > 0 || now - born < 10000) return
         if (lit || now - darkSince < 1500) { if (now - touched > 60000) return }
-        else if ((news[0].person || !all) && shut && coming.value !== "dark" && !hush(news[0])) touched = now
+        else if (shut && coming.value !== "dark" && lights(news[0])) touched = now
         else return
         arrived = now
         begin()

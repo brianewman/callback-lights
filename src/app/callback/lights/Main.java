@@ -1196,7 +1196,7 @@ public class Main extends Activity {
           tap(0, y, 320, y + 56, () -> { m.sel = at; m.except(at); invalidate(); });
         }
         if (!add && m.count() < 4) note(c, 46 + m.count() * 56 + 34, m.helperBehind() ? new String[]{"For the front screen this needs the", "newest helper: choose Helper in the", "menu and press Update."}
-          : new String[]{"Their lights and the front screen work", "as by day. The sound is set in the", "phone, not here."});
+          : new String[]{"In quiet hours they turn on the lights", "and the front screen. The sound is set", "in the phone, not here."});
       } else if (m.screen == PEOPLE) {
         title = search("Type a name to search"); left = m.typed.isEmpty() ? "Back" : "Delete";
         if (!m.typed.isEmpty()) { if (m.chats.isEmpty()) note(c, 80, "Nobody found."); }
