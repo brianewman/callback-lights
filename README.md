@@ -153,7 +153,7 @@ With the phone closed, the volume keys do this (**Help** on the Front screen pag
 | Clock, weather and other pages | next page | previous page |
 | Message or missed call | next page | asks **CLEAR?** Volume down again clears it, volume up or waiting keeps it |
 | Music | next song, held: next page | previous song, held: previous page |
-| Music, with **Keys: volume** | louder, held: goes on | quieter, held: goes on |
+| Music, with **Keys: volume** | louder, held: next page | quieter, held: previous page |
 | Alarm | snooze | snooze |
 
 In Lights you choose:
@@ -162,7 +162,7 @@ In Lights you choose:
 - **Apps**: all of them, or **My apps**, only those whose lights are on in Notifications. That keeps out news you don't need. Calls always show
 - **Names**: shown, or hidden, so that only the app and the number of messages can be read from the closed phone. The text of a message never shows
 - **New message**: lights the closed phone for about ten seconds, or stays dark until you press a volume key. In quiet hours, and while the phone is set to **Do not disturb**, it always stays dark
-- **Music**: on its page the volume keys change the song, or only the volume. Hidden: no page for music, and the volume keys turn the pages. The volume goes no higher than the level from which the phone warns about loud music, until you have accepted that warning on the open phone
+- **Music**: on its page the volume keys change the song, or the volume, which the page then shows all the time. Held, they turn the page, and on a dark screen the first press only lights it. Hidden: no page for music, and the volume keys turn the pages. The volume goes no higher than the level from which the phone warns about loud music, until you have accepted that warning on the open phone
 - **Weather**: up to three cities, or off. Left and right on that row pick the city that shows first, OK adds and removes cities. **My location**, the first choice under Add a city, is the town nearest to wherever the phone is, with a small pin beside its name; it needs **Location** turned on in the phone's settings. Close the phone while you are on that row and the front screen starts with that city; after that it starts with the clock again. The page after the clock is the next alarm, if one is set, and then come the cities. An alarm set within the last minute shows first, once
 
 What Android itself keeps silent, such as a muted chat, does not show there, and neither does what stays for as long as an app runs, such as a VPN. The lights leave those out too.

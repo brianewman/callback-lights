@@ -5,7 +5,7 @@
 // the clock, the next alarm, the weather. Volume up shows the next page, down the one before; the cover stays lit.
 // On a message or a missed call volume down asks CLEAR?, and once more takes it away for good.
 // While music plays its page comes first, and there a short press changes the song, a long one the page. Or, as
-// chosen in the app: the keys are for the volume there, and nothing else. Or no such page.
+// chosen in the app: a short press changes the volume, a long one the page. Or no such page.
 import QtQuick 2.6
 import Nemo.Time 1.0
 import org.nemomobile.systemsettings 1.0
@@ -195,7 +195,7 @@ Rectangle {
     function stay() { enough = false; if (lit) awake.restart(); shimmer.call("KeepLit", [true]); letTen() }
     function key(way) {
         if (!started || !keys.exists) return
-        sound(way)
+        sound()
         if (!lit || busy || Date.now() - litSince < 100) return     // the press that lit it
         var asleep = over
         stay()
@@ -206,18 +206,14 @@ Rectangle {
         else if (alarmState === 2) { if (Date.now() - snoozedAt > 2000) alarmState = 0 }           // not a double press
         else if (trying > 0) { tried.value = "" }                   // enough of it: what is there otherwise
         else if (asking) answer(way)
-        else if (page.source === "DotsMusic.qml") { if (!forVolume) { songWay = way; hold.restart() } }
+        else if (page.source === "DotsMusic.qml") { songWay = way; hold.restart() }
         else if (way > 0 || !offer()) turn(way)
     }
     function turn(way) { index = (Math.min(index, pages.length - 1) + way + pages.length) % pages.length }
     property int songWay: 0             // the key held on the music page, until it is known if long
     Timer { id: hold; interval: 500; onTriggered: { var w = root.songWay; root.songWay = 0; root.turn(w) } }
-    // While music plays each press goes here first: louder, quieter, or the volume stays as it is
-    function sound(way) {
-        if (!plays || !shut || busy || !volume.item) return
-        var forIt = forVolume && alarmState === 0 && (!lit || over || Date.now() - litSince < 100 || (page.source === "DotsMusic.qml" && !asking))
-        volume.item.press(forIt ? way : 0)
-    }
+    // While music plays each press goes here first: the volume stays as it is, until the press proves to be for it
+    function sound() { if (plays && shut && !busy && volume.item) volume.item.press() }
     function release() {
         if (volume.item) volume.item.release()
         if (!songWay) return
@@ -225,16 +221,17 @@ Rectangle {
         songWay = 0
         hold.stop()
         if (!music || busy || alarmState > 0) return
+        if (forVolume) { if (volume.item) volume.item.step(way); return }
         if (way > 0 ? !player.canGoNext : !player.canGoPrevious) return
         if (way > 0) player.next(); else player.previous()
         skip = way
         skipped.restart()
     }
-    property bool loud: false           // the volume shows, for a moment after the key
-    Timer { id: quieter; interval: 2000; onTriggered: root.loud = false }
     // Without that piece of the phone the volume is left to the phone
     Loader { id: volume; source: "Volume.qml" }
-    Connections { target: volume.item; onMoved: { root.loud = true; quieter.restart() } }
+    // Only while music plays on the closed phone. A call and an alarm have the keys as ever
+    Loader { id: borrow; source: "Borrow.qml" }
+    Binding { target: borrow.item; property: "enabled"; value: root.plays && root.shut && !root.busy && root.alarmState === 0 && !!volume.item }
 
     // ---------- clearing ----------
 
@@ -983,7 +980,7 @@ Rectangle {
                 Binding { target: view.item; property: "artist"; value: root.artist; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "skip"; value: root.skip; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "most"; value: volume.item ? volume.item.most : 0; when: modelData === "DotsMusic" }
-                Binding { target: view.item; property: "loud"; value: root.loud && volume.item ? volume.item.now : -1; when: modelData === "DotsMusic" }
+                Binding { target: view.item; property: "loud"; value: root.forVolume && volume.item ? volume.item.now : -1; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "t"; value: view.on ? root.t : 0 }
             }
         }

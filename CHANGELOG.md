@@ -4,6 +4,16 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.1.1 (2026-12-29): Volume keys that do what you see
+
+### Changed
+- **Front screen, Music, with Keys: volume**: the music page now always shows the volume, so you can see what the keys do. Thanks to brianewman.
+- On a dark front screen the first press only lights it, and the volume stays as it is. Thanks to brianewman.
+- A short press is one step louder or quieter, and holding a key turns the page, as with **Keys: songs**. So you can get to the clock and the other pages while music plays. Thanks to dh3lix.
+
+### Fixed
+- **Holding a volume key** on the music page no longer changes the volume as well.
+
 ## 2.1 (2026-12-28): Colour balance, and weather where you are
 
 ### New
