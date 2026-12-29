@@ -5,7 +5,7 @@
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(root, 'assets/front');
 const D = new Function(fs.readFileSync(path.join(root, 'helper/front/Draw.js'), 'utf8').replace('.pragma library', '') +
-  ';return { tr, news, newsLines, face, board, dotsMid, bigClock, weather, word, setLanguage, music, musicLines, alarm, clear, clearLines, dots, dot, wide, clock, glow, BIG, BOLT, YELLOW, SMALL, WHITE, BLUE }')();
+  ';return { textLines, textPage, tr, news, newsLines, face, board, dotsMid, bigClock, weather, word, setLanguage, music, musicLines, alarm, clear, clearLines, dots, dot, wide, clock, glow, BIG, BOLT, YELLOW, SMALL, WHITE, BLUE }')();
 
 function png(file, w, h, at) { // at(x, y) = colour as 0xRRGGBB, or -1 for none
   const seen = new Map(), rows = Buffer.alloc((w + 1) * h);
@@ -45,6 +45,7 @@ const mia = message('Mia', 'WhatsApp', '#22c55e', '3');
 page('clock', clock);
 page('plain', c => D.face(c, t, 79, true, null));
 page('message', mia);
+page('text', c => D.textPage(c, t, D.textLines('Mia', 'Hi, I am there in 10 minutes. Coffee?', 'WhatsApp'), 0, '7 MIN AGO', '#22c55e', 'WhatsApp'));
 const call = c => D.news(c, 'call', t, D.newsLines('call', 'Mia', 'WhatsApp'), 0, '', '#22c55e', true, 'WhatsApp');
 const music = c => D.music(c, t, D.musicLines('Last Ninja 2', 'Matt Gray'), 0, 0);
 page('call', call);

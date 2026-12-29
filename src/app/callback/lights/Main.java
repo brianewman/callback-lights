@@ -240,7 +240,7 @@ public class Main extends Activity {
   // ---- front screen: what is chosen here the helper gives to the phone's home screen ----
 
   Front front = new Front();
-  static final int MUSIC = 5, WEATHER = 6; // their rows, the last ones
+  static final int MUSIC = 6, WEATHER = 7; // their rows, the last ones
 
   /** A helper before 2.0 knows nothing of it. */
   boolean frontReady() { return Events.helper(this) && !Front.done(this).isEmpty(); }
@@ -255,7 +255,8 @@ public class Main extends Activity {
     else if (i == 1) front.plain = !front.plain;
     else if (i == 2) front.mine = !front.mine;
     else if (i == 3) front.hidden = !front.hidden;
-    else if (i == 4) front.dark = !front.dark;
+    else if (i == 4) front.text = !front.text;
+    else if (i == 5) front.dark = !front.dark;
     else if (i == MUSIC) { // round and round, and hidden is always the last one, whichever of the others was there at first
       int[] order = volumeFirst ? new int[]{1, 0, 2} : new int[]{0, 1, 2};
       int at = 0;
@@ -925,9 +926,9 @@ public class Main extends Activity {
         boolean old = f.on && f.old(m), failed = f.gaveUp(m), on = f.on && !failed;
         waits = Front.file(m).exists() && !done.endsWith(" " + f.id);
         String[][] rows = {{"Front screen", on ? "On" : "Off"}, {"Signal, Wi-Fi", f.plain ? "Hidden" : "Shown"}, {"Apps", f.mine ? "My apps" : "All"}, {"Names", f.hidden ? "Hidden" : "Shown"},
-          {"New message", f.dark ? "Stays dark" : "Lights up"},
+          {"Message text", f.text ? "Shown" : "Hidden"}, {"New message", f.dark ? "Stays dark" : "Lights up"},
           {"Music", new String[]{"Keys: songs", "Keys: volume", "Hidden"}[f.music]}, {"Weather", city.isEmpty() ? "Off" : Front.label(f.place)}};
-        for (int i = 0; i < rows.length; i++) option(c, i, 42 + i * 32.5f, 32.5f, rows[i][0], rows[i][1]);
+        for (int i = 0; i < rows.length; i++) option(c, i, 42 + i * 28.5f, 28.5f, rows[i][0], rows[i][1]);
         String[][] words = {
           old ? new String[]{"Update Sailfish OS first:", "Settings, System, Sailfish", "OS updates. Yours is too old", "to show this. Then turn it", "on here again."}
             : failed ? new String[]{"It turned itself off: the", "phone's home screen had", "trouble with it. Turn it on", "to try once more."}
@@ -937,6 +938,10 @@ public class Main extends Activity {
             : new String[]{"Shown: the mobile signal,", "LTE or 3G, and Wi-Fi above", "the clock.", "Hidden: only the date, time", "and battery."},
           {"All: every app shows.", "My apps: only those with", "lights on in Notifications,", "so no news you don't need.", "Calls always show."},
           {"Shown: who wrote.", "Hidden: only the app and", "how many, so nobody", "reads names from your", "closed phone."},
+          m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
+            : f.hidden ? new String[]{"Names are hidden, so the", "text does not show either."}
+            : f.text ? new String[]{"Shown: what they wrote, as", "soon as it comes. Anyone", "near the phone can read it.", "Volume up: the rest of a", "long one."}
+            : new String[]{"Hidden: only who wrote, not", "what."},
           {"Lights up: the closed phone", "shows it for ten seconds, but", "not in quiet hours.", "Stays dark: you see it when", "you press a volume key."},
           m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
             : f.music == 2 ? new String[]{"Hidden: no page for music.", "The volume keys turn the", "pages, as always."}
@@ -947,7 +952,7 @@ public class Main extends Activity {
             : city.isEmpty() ? new String[]{"Off: nothing is asked.", "Left, right: your cities.", "OK: add or remove one."}
             : new String[]{"Left, right: your cities, or", "Off. OK: add or remove one.", on ? "Close the phone now and" : "Turn on the front screen", on ? "this city shows first." : "above to see it there.", "From open-meteo.com."}};
         String clock = f.plain ? "plain" : "clock";
-        String[] pictures = {clock, clock, f.mine ? "message" : "news", f.hidden ? "hidden" : "message", f.dark ? null : f.hidden ? "hidden" : "message", new String[]{"music", "volume", clock}[f.music], "weather"};
+        String[] pictures = {clock, clock, f.mine ? "message" : "news", f.hidden ? "hidden" : "message", f.hidden ? "hidden" : f.text ? "text" : "message", f.dark ? null : f.hidden ? "hidden" : f.text ? "text" : "message", new String[]{"music", "volume", clock}[f.music], "weather"};
         int at = Math.min(m.sel, WEATHER);
         preview(c, 274, pictures[at], at == WEATHER ? city : "", on && (at != WEATHER || !city.isEmpty()));
         words(c, TEXT, 289, 16, 21, 198, H - 44, words[at]);

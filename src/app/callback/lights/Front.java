@@ -11,8 +11,8 @@ import org.json.*;
  * choices to the phone's home screen and says in events/front what it has done.
  */
 class Front {
-  /** plain: the clock without the mobile signal and Wi-Fi. mine: only apps with lights on. dark: a new message does not light the closed phone. */
-  boolean on, plain, mine, hidden, dark;
+  /** plain: the clock without the mobile signal and Wi-Fi. mine: only apps with lights on. text: what a message says shows too. dark: a new message does not light the closed phone. */
+  boolean on, plain, mine, hidden, text, dark;
   /** The music page: the volume keys change the song or the volume there, or it does not show. */
   static final String[] MUSIC = {"songs", "volume", "hidden"};
   int music;
@@ -35,6 +35,7 @@ class Front {
           case "signal": f.plain = v.equals("hidden"); break;
           case "apps": f.apps = v; f.mine = !v.equals("all"); break;
           case "names": f.hidden = v.equals("hidden"); break;
+          case "text": f.text = v.equals("shown"); break;
           case "message": f.dark = v.equals("dark"); break;
           case "music": f.music = Math.max(0, Arrays.asList(MUSIC).indexOf(v)); break;
           case "language": f.language = v; break;
@@ -62,7 +63,7 @@ class Front {
     File f = new File(c.getFilesDir(), "front.new");
     try (FileWriter w = new FileWriter(f)) {
       w.write("id=" + id + "\nview=" + (on ? "on" : "off") + "\nsignal=" + (plain ? "hidden" : "shown") + "\napps=" + apps + "\nnames=" + (hidden ? "hidden" : "shown")
-        + "\nmessage=" + (dark ? "dark" : "lights") + "\nmusic=" + MUSIC[music] + "\nlanguage=" + language + "\nquiet=" + quiet + "\nplace=" + place + "\ncity=" + city
+        + "\ntext=" + (text ? "shown" : "hidden") + "\nmessage=" + (dark ? "dark" : "lights") + "\nmusic=" + MUSIC[music] + "\nlanguage=" + language + "\nquiet=" + quiet + "\nplace=" + place + "\ncity=" + city
         + "\nplaces=" + String.join(";", places) + "\nwhere=" + String.join(";", where.subList(0, places.size())) + "\n");
     } catch (IOException e) { return false; }
     return f.renameTo(file(c));

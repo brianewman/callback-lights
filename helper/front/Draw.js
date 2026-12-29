@@ -11,7 +11,8 @@ var WORDS = {
         "days": ["Ne", "Po", "Út", "St", "Čt", "Pá", "So"],
         "NO SIM": "BEZ SIM", "NEW": "NOVÉ", "HIDDEN": "SKRYTÉ", "MUSIC": "HUDBA", "ALARM": "BUDÍK", "SNOOZE": "ODLOŽENO",
         "New message": "Nová zpráva", "New messages": "Nové zprávy", "Missed call": "Zmeškaný hovor", "Missed calls": "Zmeškané hovory", "Incoming call": "Příchozí hovor",
-        "CLEAR?": "SMAZAT?", "CLEARED": "SMAZÁNO", "YES": "ANO", "NO": "NE", "HERE": "TADY"
+        "CLEAR?": "SMAZAT?", "CLEARED": "SMAZÁNO", "YES": "ANO", "NO": "NE", "HERE": "TADY",
+        "NOW": "TEĎ", "# MIN AGO": "PŘED # MIN", "# H AGO": "PŘED # H", "# D AGO": "PŘED # D"
     }
 }
 var words = {}
@@ -638,6 +639,59 @@ var TICK = ["...........##","..........###",".........###.","........###..","##.
 // The whole width in narrow letters
 var CLEARED = [".##.#...###..#..##..###.##.","#...#...#...#.#.#.#.#...#.#","#...#...##..###.##..##..#.#","#...#...#...#.#.#.#.#...#.#",".##.###.###.#.#.#.#.###.##."]
 // Whose: two lines at most, the group's name above in blue
+// ---------- the text of a message, if chosen in the app ----------
+
+function cut(line, most) {
+    if (word(line).width <= most) return line
+    while (line && word(line + "..").width > most) line = line.slice(0, -1)
+    return line.trim() + ".."
+}
+// Whole; else the first name and the initial of the last one; else cut. Of a number the end says more
+function person(s) {
+    if (word(s).width <= 62) return s
+    if (/^[+\d][\d\s()\/-]{5,}$/.test(s)) { s = plain(s); while (word(".." + s).width > 62) s = s.slice(1); return ".." + s }
+    var w = s.split(/\s+/), brief = w[0] + " " + w[w.length - 1].charAt(0) + "."
+    return w.length > 1 && word(brief).width <= 62 ? brief : cut(s, 62)
+}
+// There are letters for most of it: not a picture alone, nor another script
+function legible(text) {
+    var s = latin(text).replace(/\s+/g, ""), n = 0
+    for (var i = 0; i < s.length; i++) if (SMALL[s.charAt(i)] || MARKS[s.charAt(i)]) n++
+    return n > 0 && n * 2 >= s.length
+}
+// Beside the sign a short name; or the group (the app, if it has no sign) and the name below, or just the time.
+// The text on three pages at most
+function textLines(name, body, app) {
+    var s = latin(name).trim(), m = s.match(/^(.+?)\s*:\s+(.+)$/), group = m ? m[1] : "", who = m ? m[2] : s
+    if (!m && app && !sign(app) && s.indexOf(latin(app)) < 0) group = latin(app)
+    if (!word(who).width) who = latin(tr("New message"))
+    var beside = !group && word(who).width <= 46, room = beside ? 6 : 5, all = wrap(latin(body), 62), most = room * 3
+    if (all.length > most) { all = all.slice(0, most); all[most - 1] = cut(all[most - 1] + " ....", 62).replace(/[ .]*$/, "..") }
+    return { head: beside ? who : group ? cut(group, 46) : "", who: beside ? "" : person(who), room: room, lines: all, parts: Math.max(1, Math.ceil(all.length / room)) }
+}
+function ago(when, now) {
+    if (!when) return ""
+    var m = Math.floor((now - when) / 60000)
+    return m < 1 ? tr("NOW") : tr(m < 60 ? "# MIN AGO" : m < 1440 ? "# H AGO" : "# D AGO").replace("#", m < 60 ? m : Math.floor(m / (m < 1440 ? 60 : 1440)))
+}
+function textPage(ctx, time, l, part, age, tint, app) {
+    board(ctx)
+    var rows = sign(app || ""), size = rows ? 1 : 2
+    if (!rows) rows = BUBBLE
+    for (var j = 0; j < rows.length; j++)
+        for (var k = 0; k < rows[j].length; k++) {
+            var ch = rows[j].charAt(k)
+            if (ch === "." || ch === " ") continue
+            ctx.fillStyle = ch === "w" ? WHITE : ch === "k" ? "#000000" : tint
+            ctx.fillRect(3 + k * size, 5 + j * size, size, size)
+        }
+    fineOn(ctx, word(l.head || clock(time)), 17, 14, l.head ? BLUE : "#a8a8a8")
+    if (l.who) fineOn(ctx, word(l.who), 1, 39, BLUE)
+    for (var i = 0; i < l.room && part * l.room + i < l.lines.length; i++) fineOn(ctx, word(l.lines[part * l.room + i]), 1, (l.who ? 63 : 46) + i * 17, WHITE)
+    fineOn(ctx, word(age), 1, 148, "#a8a8a8")
+    if (l.parts > 1) { var n = word((part + 1) + "/" + l.parts); fineOn(ctx, n, 63 - n.width, 148, "#a8a8a8") }
+}
+
 function clearLines(kind, name, app) {
     var l = newsLines(kind, name, app), group = l.group.slice(0, 1), who = l.who.slice(0, 2 - group.length)
     function cut(list, whole) {

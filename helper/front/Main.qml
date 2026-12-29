@@ -36,7 +36,7 @@ Rectangle {
 
     property var news: []
     readonly property var pages: {
-        var p = news.slice(0, mostNews)
+        var p = news.slice(0, mostNews).map(withText)
         if (music) p.unshift({ source: "DotsMusic.qml" })
         if (charging) p.push({ source: "DotsCharge.qml" })
         if (low) p.push({ source: "DotsBattery.qml" })
@@ -45,6 +45,17 @@ Rectangle {
         for (var i = 0; i < weather.length; i++) p.push({ source: "DotsWeather.qml", id: "weather " + weather[i].place, weather: weather[i] })
         return p
     }
+    // With its text, if chosen in the app and there are letters for it
+    function withText(p) {
+        if (!telling || p.source !== "DotsMessage.qml" || !D.legible(p.words || "")) return p
+        var o = {}
+        for (var k in p) o[k] = p[k]
+        o.source = "DotsText.qml"
+        return o
+    }
+    readonly property var letter: page.source === "DotsText.qml" ? D.textLines(page.who || "", page.words, page.sms ? "" : page.app || "") : null
+    property int part: 0                // of a long text
+    onCurrentChanged: part = 0
     property int index: 0
     // The page seen stays when another one before it comes or goes; if it goes itself, the next takes its place
     property string current: ""
@@ -90,6 +101,7 @@ Rectangle {
         if (appCall) shimmer.call("KeepLit", [true]); else if (keys.exists && !ringing) stay()
         if (greeting || alarmState > 0) { see(); return }
         var last = Math.min(index, pages.length - 1)
+        if (Date.now() - darkSince >= 4000) part = 0
         index = Date.now() - darkSince >= 4000 ? start() : keys.exists ? last : (last + 1) % pages.length
         toWeather()
         see()
@@ -104,6 +116,8 @@ Rectangle {
 
     ConfigurationValue { id: apps; key: "/apps/lights-cover/apps"; defaultValue: "all"; onValueChanged: refresh.restart() }       // all, or those that may show: packages, @sms, @missed
     ConfigurationValue { id: people; key: "/apps/lights-cover/names"; defaultValue: "shown"; onValueChanged: refresh.restart() }  // shown, hidden
+    ConfigurationValue { id: texts; key: "/apps/lights-cover/text"; defaultValue: "" }                                           // shown: the text of messages too, unless names are hidden
+    readonly property bool telling: texts.value === "shown" && !nameless
     ConfigurationValue { id: coming; key: "/apps/lights-cover/message"; defaultValue: "lights" }                                  // a new one lights the cover, or it stays dark
     readonly property bool all: apps.value === "all"
     readonly property bool nameless: people.value === "hidden"
@@ -210,6 +224,7 @@ Rectangle {
         else if (trying > 0) { tried.value = "" }                   // enough of it: what is there otherwise
         else if (asking) answer(way)
         else if (page.source === "DotsMusic.qml") { songWay = way; hold.restart() }
+        else if (way > 0 && letter && part + 1 < letter.parts) part++
         else if (way > 0 || !offer()) turn(way)
     }
     function turn(way) { index = (Math.min(index, pages.length - 1) + way + pages.length) % pages.length }
@@ -657,7 +672,7 @@ Rectangle {
         var newer = groups.length > 0 && (news.length === 0 || groups[0].when > news[0].when)
         news = groups
         forget(at)
-        if (newer) drop(); else check(at)
+        if (newer) { drop(); part = 0 } else check(at)
         if (!rings) callDone = ""
         if (JSON.stringify(rings) !== JSON.stringify(appCall)) appCall = rings
         if (newer) { first = 0; index = music ? 1 : 0; greet() }       // something new came: show it first
@@ -946,7 +961,7 @@ Rectangle {
         width: 128; height: 160
         x: root.shift <= 128 ? -root.shift : 256 - root.shift
         Repeater {
-            model: ["Dots", "DotsCharge", "DotsMusic", "DotsWeather", "DotsMessage", "DotsMissed", "DotsBattery", "DotsCall", "DotsAlarm", "DotsTry"]
+            model: ["Dots", "DotsCharge", "DotsMusic", "DotsWeather", "DotsMessage", "DotsText", "DotsMissed", "DotsBattery", "DotsCall", "DotsAlarm", "DotsTry"]
             Loader {
                 id: view
                 readonly property bool on: root.page.source === source_
@@ -964,6 +979,10 @@ Rectangle {
                         item.seconds = p.seconds
                     } else if (item.weather !== undefined) {
                         item.weather = p.weather
+                    } else if (item.letter !== undefined) {
+                        item.tint = p.tint || "#ffffff"
+                        item.app = p.sms ? "" : p.app || ""
+                        item.when = p.when || 0
                     } else if (item.count !== undefined) {
                         item.who = p.who || ""
                         item.number = p.number || ""
@@ -978,6 +997,8 @@ Rectangle {
                 Binding { target: view.item; property: "level"; value: root.level }
                 Binding { target: view.item; property: "lit"; value: root.lit && view.on }
                 Binding { target: view.item; property: "signs"; value: network.item ? network.item.signs : null; when: modelData === "Dots" }
+                Binding { target: view.item; property: "letter"; value: root.letter; when: modelData === "DotsText" && !!root.letter }
+                Binding { target: view.item; property: "part"; value: root.letter ? Math.min(root.part, root.letter.parts - 1) : 0; when: modelData === "DotsText" }
                 Binding { target: view.item; property: "song"; value: root.song; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "artist"; value: root.artist; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "skip"; value: root.skip; when: modelData === "DotsMusic" }
