@@ -40,11 +40,12 @@ Without the helper those six rows simply don't appear in Notifications, and the 
 - Steady, blink, fade, chase or bounce, with speed and brightness. Chase needs two colours, bounce three
 - 5 to 60 seconds, or until you have read the message
 - Colours that are about equally bright, or as you like them (see [Colour balance](#colour-balance))
-- Quiet hours
+- Quiet hours, with exceptions for the apps you choose
 - Front screen, with the helper: clock, music, weather, messages and calls in retro dots on the outer screen (see [Front screen](#front-screen))
 - Battery: level, draw, charging power and temperature; with the helper also how long it lasts and what wakes the phone
 - Tweaks, with the helper: make the keypad light weaker or let the keys blink along with the lights (see [Keypad light](#keypad-light)), send sound to the speaker or Bluetooth when it gets stuck (see [Sound out](#sound-out)), turn IPv6 off on Wi-Fi (see [Battery](#battery)), or bring back the phone's own blue light
 - Updates: off unless you turn it on; then it tells you when a new version is out
+- In English and Czech (see [Language](#language))
 - Works entirely from the keypad
 
 Unofficial. Not made or endorsed by Commodore or Jolla.
@@ -78,6 +79,8 @@ There are two files. Most people need only the first.
 **For one person:** open the app in the list (or Calls, Missed call or SMS, with the helper), choose **Add a person**, allow contacts and pick who it is. Type the name on the keypad to search, as in an old text message (6 is M, 6 twice is N), or use left and right to jump from letter to letter. They start with the lights of that row, and then you change the colours. Everyone else keeps the usual ones. Groups, and people who are not in your contacts, are offered once they have written to you.
 
 Quiet hours are on from 23:00 to 07:00 until you change them, so the lights stay off at night. A new message does not light the front screen then either. Calls and alarms still do.
+
+**Exceptions** on the Quiet hours page are apps that light up then too. Press OK on it, choose **Add an app**, and take one off again with **Remove**. With the helper you can choose calls, missed calls and SMS as well, and the front screen lights up for all of these, whatever kind of app it is, unless **New message** is set to stay dark or the phone to **Do not disturb**. Lights only turns on lights: the sound is set in the phone. What stays for as long as an app runs does not light up, here or by day.
 
 Keys: up and down move, left and right change a value, OK switches a colour on or off. The left key under the screen is Back, the right one is Test.
 
@@ -151,7 +154,7 @@ With the phone closed, the volume keys do this (**Help** on the Front screen pag
 | | Volume up | Volume down |
 |---|---|---|
 | Clock, weather and other pages | next page | previous page |
-| Message or missed call | next page | asks **CLEAR?** Volume down again clears it, volume up or waiting keeps it |
+| Message or missed call | rest of a long message, then next page | asks **CLEAR?** Volume down again clears it, volume up or waiting keeps it |
 | Music | next song, held: next page | previous song, held: previous page |
 | Music, with **Keys: volume** | louder, held: next page | quieter, held: previous page |
 | Alarm | snooze | snooze |
@@ -160,8 +163,9 @@ In Lights you choose:
 
 - **Signal, Wi-Fi**: the signs above the clock, shown or hidden. Hidden leaves the date, the time and the battery, and the front screen then does not look at the network at all
 - **Apps**: all of them, or **My apps**, only those whose lights are on in Notifications. That keeps out news you don't need. Calls always show
-- **Names**: shown, or hidden, so that only the app and the number of messages can be read from the closed phone. The text of a message never shows
-- **New message**: lights the closed phone for about ten seconds, or stays dark until you press a volume key. In quiet hours, and while the phone is set to **Do not disturb**, it always stays dark
+- **Names**: shown, or hidden, so that only the app and the number of messages can be read from the closed phone. Then the text of a message does not show either
+- **Message text**: hidden, or shown. It is hidden until you turn it on, because anyone who sees the closed phone can then read your messages. Shown, the page has who wrote, the text and how long ago it came. A long text goes on with volume up, on up to three pages, and a short one is big and in the middle. The most used emojis are drawn in dots, similar ones as the nearest of them, and others are left out. How much of a long message there is depends on the app that sent it
+- **New message**: lights the closed phone for about ten seconds, or stays dark until you press a volume key. In quiet hours, and while the phone is set to **Do not disturb**, it stays dark, except for the **Exceptions** you chose for the quiet hours
 - **Music**: on its page the volume keys change the song, or the volume, which the page then shows all the time. Held, they turn the page, and on a dark screen the first press only lights it. Hidden: no page for music, and the volume keys turn the pages. The volume goes no higher than the level from which the phone warns about loud music, until you have accepted that warning on the open phone
 - **Weather**: up to three cities, or off. Left and right on that row pick the city that shows first, OK adds and removes cities. **My location**, the first choice under Add a city, is the town nearest to wherever the phone is, with a small pin beside its name; it needs **Location** turned on in the phone's settings. Close the phone while you are on that row and the front screen starts with that city; after that it starts with the clock again. The page after the clock is the next alarm, if one is set, and then come the cities. An alarm set within the last minute shows first, once
 
@@ -176,6 +180,12 @@ The phone's own page also has a sign for the privacy switch; this one does not. 
 The page runs inside the phone's home screen. If the home screen ever kept restarting with it, or the page did not come up, after a system update for example, the helper would put the phone's own page back by itself, and start the home screen and Android again if they had stopped.
 
 Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). The list of towns for My location is from [GeoNames](https://www.geonames.org/) (CC BY 4.0), shortened to the names, places and sizes of towns with 5,000 people or more.
+
+<img src="docs/messages.png" width="548" alt="Four messages on the front screen: OK in big letters, SEE YOU with two emojis, a face with hearts for eyes, and a longer message with emojis in the text">
+
+## Language
+
+Lights is in English until you choose another language: press the right key, **Language**, on the first page. That key and its page are always in English, so that you can find the way back. For now there is Czech too, with thanks to 72ka. It covers the app, the front screen and the keypad light switch in the top menu, which changes after the phone is restarted. Parts of the Czech are translated by machine: if something sounds wrong, please [say so](../../issues). A new language is one file, [`assets/lang/`](assets/lang), and a few words in `helper/front/Draw.js`.
 
 ## Colour balance
 
@@ -223,13 +233,13 @@ Lights goes online only for these things, all off at first:
 - **Weather** on the front screen: when you look for your city, open-meteo.com gets the letters you type. After that it is asked for the forecast of your cities, by their position to about a kilometre, once an hour at most, and only when you look at the front screen or choose the weather in Lights. When you add a city it is asked at once. It sees your IP address too. Without a city nothing is asked.
 - **My location**, only if you choose it for the weather: the front screen then asks the phone where it is, once an hour at most, by the networks around it and with the phone's own location service. It looks up the nearest town in a list that comes with the helper, and only that town is kept and asked for at open-meteo.com. More than 40 km from any town on the list it uses the position rounded to about 10 km.
 
-The front screen shows who wrote or called, and never the text of a message. With **Names** set to hidden it shows only the app. To count new messages it keeps a number for each person under a code made from the name, not the name itself.
+The front screen shows who wrote or called. It shows the text of a message only if you set **Message text** to shown. The text is not saved and not sent anywhere: the page takes it from the phone's own list of notifications and keeps it in memory for as long as the notification is there. With **Names** set to hidden it shows only the app. To count new messages it keeps a number for each person under a code made from the name, not the name itself.
 
-Android warns that notification access lets an app read and answer messages. Lights uses only which app a notification came from, its title and chat ID (to tell who wrote), whether it is silent or ongoing, and when it goes away. It does not read the message itself. Recent names are kept in memory only; the name and chat ID are saved only for the people you add, and removing the person deletes them.
+Android warns that notification access lets an app read and answer messages. Lights uses only which app a notification came from, its title and chat ID (to tell who wrote), whether it is silent or ongoing, and when it goes away. The app does not read the message itself; only the front screen does, as above. Recent names are kept in memory only; the name and chat ID are saved only for the people you add, and removing the person deletes them.
 
 Contacts are optional. They are used to show you the list and to find out whose number is calling, or which messenger name belongs to the person you picked. If you don't allow them, everything else works.
 
-The system announces an SMS together with its text, so the text does pass through the helper. It is dropped right away: the app is told only that an SMS came, and from which number. The number of a call is passed on too. Lights looks it up in your contacts and does not save it.
+The system announces an SMS together with its text, so the text does pass through the helper. The helper drops it right away: the app is told only that an SMS came, and from which number. The number of a call is passed on too. Lights looks it up in your contacts and does not save it.
 
 ## Good to know
 

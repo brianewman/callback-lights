@@ -4,6 +4,21 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.2 (2026-12-29): Read your messages with the phone closed
+
+### New
+- **Message text on the front screen**. Turn it on under **Front screen**, **Message text**, and the closed phone shows what the message says, who wrote it and how long ago. A long one goes on with volume up, on up to three pages, and a short one, such as OK, is big and in the middle. Hidden until you turn it on. Thanks to brianewman.
+- **Emojis in dots** in the text of a message: the most used ones, in colour. Others are left out.
+- **Exceptions in quiet hours**: choose apps that light up at night too, under **Notifications**, **Quiet hours**, **Exceptions**. With the helper, calls, missed calls and SMS can be chosen as well, and the front screen lights up for them too.
+- **Lights in Czech**: the app, the front screen and the keypad switch in the top menu. Press the right key, **Language**, on the first page. More languages are coming. Thanks to 72ka.
+
+### Changed
+- With **Quiet hours** off, their page shows nothing else to set. Your hours and exceptions are kept.
+
+### Fixed
+- A message that came right after you closed the phone could go dark after a few seconds. It now gets its full ten.
+- The explanation under **Music**, **Keys: volume** said that the keys do nothing else. Held, they turn the page.
+
 ## 2.1.1 (2026-12-29): Volume keys that do what you see
 
 ### Changed
