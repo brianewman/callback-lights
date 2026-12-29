@@ -4,6 +4,33 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.1.1 (2026-12-29): Volume keys that do what you see
+
+### Changed
+- **Front screen, Music, with Keys: volume**: the music page now always shows the volume, so you can see what the keys do. Thanks to brianewman.
+- On a dark front screen the first press only lights it, and the volume stays as it is. Thanks to brianewman.
+- A short press is one step louder or quieter, and holding a key turns the page, as with **Keys: songs**. So you can get to the clock and the other pages while music plays. Thanks to dh3lix.
+
+### Fixed
+- **Holding a volume key** on the music page no longer changes the volume as well.
+
+## 2.1 (2026-12-28): Colour balance, and weather where you are
+
+### New
+- **Colour balance** on the **Tweaks** page. The five lights are not equally strong: blue is by far the brightest, green the weakest. Lights now evens them out by itself, and you can set each colour yourself. Green stays a little weaker, as it is at its maximum already. Works without the helper. Thanks to matt220992.
+- **Trying colours on the closed phone**: close the phone during **Test** or on the **Colour balance** page and the lights stay on for ten more seconds. The front screen counts them down.
+- **Keypad light in the top menu** (needs the helper): Off, On, Automatic and how bright. Add it in the phone's **Settings**, **Top menu**, **Switches**: **Keypad light (Lights)**. The phone's own **Keypad backlight** there has the same icon, so it is best turned off. Thanks to copycatchiller.
+- **Keys with lights** on the **Tweaks** page (needs the helper): on the closed phone the keys light up together with the lights, in the same rhythm, for a minute at most. Off until you turn it on. Thanks to matt220992.
+- **Bounce**: the light runs from side to side with a fading tail, with three or more colours. And a new speed, **Very fast**. Thanks to matt220992.
+- **Unread lights take turns**, eight seconds each, when several messages wait. Thanks to matt220992.
+- **Blinks for** (needs the helper): how long a light on "until read" keeps moving: 10 minutes, as before, 30 minutes or always. Always uses much more battery. Thanks to dh3lix and matt220992.
+- **Weather, My location**: the front screen shows the weather of the town nearest to you, with a small pin beside its name. Choose it under **Weather**, **Add a city**. It needs **Location** turned on in the phone, and the weather service gets only the town. Thanks to matt220992.
+
+### Changed
+- **An alarm you have just set shows first** when you close the phone.
+- **Chase** is offered only with two or more colours. With one there was nothing to chase.
+- **Tweaks**: the name of the chosen option stands above its description.
+
 ## 2.0.10 (2026-12-27): Music your way, and unread lights come back
 
 ### New

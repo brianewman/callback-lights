@@ -5,6 +5,21 @@ var D = (function () {
 var WHITE = "#ffffff", GREY = "#a8a8a8", LOW = "#ff5040", WARM = "#ffd8a0", BLUE = "#5ab9ff", CORAL = "#ff7a5c", YELLOW = "#f5c000", GREEN = "#18c418"
 var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
+// The page's own words in other languages, and the days from Sunday on. A new language: one more block
+var WORDS = {
+    cs: {
+        "days": ["Ne", "Po", "Út", "St", "Čt", "Pá", "So"],
+        "NO SIM": "BEZ SIM", "NEW": "NOVÉ", "HIDDEN": "SKRYTÉ", "MUSIC": "HUDBA", "ALARM": "BUDÍK", "SNOOZE": "ODLOŽENO",
+        "New message": "Nová zpráva", "New messages": "Nové zprávy", "Missed call": "Zmeškaný hovor", "Missed calls": "Zmeškané hovory", "Incoming call": "Příchozí hovor",
+        "CLEAR?": "SMAZAT?", "CLEARED": "SMAZÁNO", "YES": "ANO", "NO": "NE", "HERE": "TADY"
+    }
+}
+var words = {}
+// As chosen in the app: en, cs
+function setLanguage(name) { words = WORDS[name] || {} }
+function tr(text) { return words[text] || text }
+function day(d) { return (words.days || DAYS)[d.getDay()].toUpperCase() + " " + d.getDate() }
+
 function two(n) { return (n < 10 ? "0" : "") + n }
 function plain(number) { return number.replace(/[\s()\/-]/g, "") }
 // A number in place of a name: on two lines, the last seven digits below
@@ -101,17 +116,20 @@ function board(ctx) {
             dot(ctx, c, r)
 }
 
+function glyph(set, ch) { return set[MARKS[ch] ? MARKS[ch].charAt(0) : ch] }
+
 function wide(set, s) {
     var w = -1
     for (var i = 0; i < s.length; i++)
-        w += set[s.charAt(i)][0].length + 1
+        w += glyph(set, s.charAt(i))[0].length + 1
     return w
 }
 
 function dots(ctx, set, s, c, r, color) {
     ctx.fillStyle = color
     for (var i = 0; i < s.length; i++) {
-        var g = set[s.charAt(i)]
+        var g = glyph(set, s.charAt(i)), mark = MARKS[s.charAt(i)]
+        if (mark) markCells(mark, g[0].length).forEach(function(o) { dot(ctx, c + o[0], r + o[1]) })
         for (var j = 0; j < g.length; j++)
             for (var k = 0; k < g[j].length; k++)
                 if (g[j].charAt(k) === "#")
@@ -170,20 +188,51 @@ var MORE = {
 for (var m in MORE) SMALL[m] = MORE[m]
 // In names: the clock's narrow N reads as an H there
 var WIDE_N = ["#...#","##..#","#.#.#","#..##","#...#"]
-// Letters with a mark, two rows of dots above
-var MARKS = { "\u010c": "Cv", "\u0106": "C'", "\u0160": "Sv", "\u017d": "Zv" }
+// Letters with a mark: the letter, then the marked ones. The marks are two rows of dots above it, or one below
+var MARKED = {
+    "v": ["CČ", "DĎ", "EĚ", "GǦ", "NŇ", "RŘ", "SŠ", "TŤ", "ZŽ"],
+    "'": ["AÁ", "CĆ", "EÉ", "IÍ", "LĹ", "NŃ", "OÓ", "RŔ", "SŚ", "UÚ", "YÝ", "ZŹ"],
+    "`": ["AÀ", "EÈ", "IÌ", "OÒ", "UÙ"],
+    "^": ["AÂ", "EÊ", "IÎ", "OÔ", "UÛ"],
+    ":": ["AÄ", "EË", "IÏ", "OÖ", "UÜ", "YŸ"],
+    "~": ["AÃ", "NÑ", "OÕ"],
+    "\"": ["OŐ", "UŰ"],
+    "o": ["AÅ", "UŮ"],
+    "u": ["AĂ", "GĞ"],
+    ".": ["Iİ", "ZŻ"],
+    ",": ["AĄ", "CÇ", "EĘ", "SŞȘ", "TŢȚ"]
+}
+var MARKS = {}
+for (var k in MARKED) MARKED[k].forEach(function(l) { for (var i = 1; i < l.length; i++) MARKS[l.charAt(i)] = l.charAt(0) + k })
+// Cells of the mark over (or under) a letter so many cells wide
+function markCells(mark, wd) {
+    var x = Math.floor((wd - 4) / 2), m = Math.floor(wd / 2), odd = wd % 2
+    switch (mark.charAt(1)) {
+    case "v": return odd && mark.charAt(0) !== "Z" ? [[m - 1, -3], [m + 1, -3], [m, -2]] : [[x, -3], [x + 3, -3], [x + 1, -2], [x + 2, -2]]
+    case "'": return [[m, -3], [m - 1, -2]]
+    case "`": return [[m - 1, -3], [m, -2]]
+    case "^": return odd ? [[m, -3], [m - 1, -2], [m + 1, -2]] : [[x + 1, -3], [x + 2, -3], [x, -2], [x + 3, -2]]
+    case ":": return odd ? [[m - 1, -2], [m + 1, -2]] : [[x, -2], [x + 3, -2]]
+    case "~": return [[m - 1, -3], [m + 1, -3], [m - 2, -2], [m, -2]]
+    case "\"": return [[m - 1, -3], [m + 1, -3], [m - 2, -2], [m, -2]]
+    case "o": return [[m - 1, -3], [m, -3], [m - 2, -2], [m + 1, -2], [m - 1, -1], [m, -1]]
+    case "u": return [[x, -3], [x + 3, -3], [x + 1, -2], [x + 2, -2]]
+    case ".": return [[m, -2]]
+    }
+    return [[m, 5], [m - 1, 6]]
+}
 
 // The lit cells of a word, [column, row], row 0 = top of the letters
 function word(text) {
     var up = text.toUpperCase(), cells = [], c = 0
     for (var i = 0; i < up.length; i++) {
-        var ch = up.charAt(i), mark = MARKS[ch], g = ch === "N" ? WIDE_N : SMALL[mark ? mark.charAt(0) : ch]
+        var ch = up.charAt(i), mark = MARKS[ch], of = mark ? mark.charAt(0) : ch, g = of === "N" ? WIDE_N : SMALL[of]
         if (!g) continue
         for (var j = 0; j < g.length; j++)
             for (var k = 0; k < g[j].length; k++)
                 if (g[j].charAt(k) === "#") cells.push([c + k, j, ch === "\u2665"])
         if (mark) {
-            var over = mark.charAt(1) === "v" ? [[0, -3], [3, -3], [1, -2], [2, -2]] : [[2, -3], [1, -2]]
+            var over = markCells(mark, g[0].length)
             for (var o = 0; o < over.length; o++) cells.push([c + over[o][0], over[o][1]])
         }
         c += g[0].length + 1
@@ -209,14 +258,20 @@ var CELL = ["##################..","##################..","##..............##.."
 var AMBER = "#ff9a3c"
 var ALARM = [".##.......##.","###..###..###","##.##...##.##","..#...#...#..",".#....#....#.",".#....#....#.",".#....###..#.",".#.........#.","..#.......#..","...##...##...","..#..###..#.."]
 var RINGS = ["..#...............#..",".#.................#.","#...................#","#...................#","#...................#",".#.................#.","..#...............#.."]
+// In big dots, or in small ones where the word is too long for that
+function heading(ctx, s, r) {
+    if (wide(SMALL, s) <= 30) { dotsMid(ctx, SMALL, s, r, WHITE); return }
+    var w = word(s)
+    fineOn(ctx, w, Math.floor((64 - w.width) / 2), 5 + r * 4, WHITE)
+}
 // Clock on top, when it goes off in the middle, the day (or ALARM while it rings) below
 function alarm(ctx, h, m, below, rings) {
     board(ctx)
     if (rings) picture(ctx, RINGS, 4, 3, WHITE)
     picture(ctx, ALARM, 8, 1, AMBER)
     bigClock(ctx, h, m, true, AMBER)
-    if (below === "SNOOZE") picture(ctx, SNOOZE, 0, 30, WHITE)
-    else dotsMid(ctx, SMALL, below, 30, WHITE)
+    if (tr(below) === "SNOOZE") picture(ctx, SNOOZE, 0, 30, WHITE)
+    else heading(ctx, tr(below), 30)
 }
 // The whole width: a wide N, a narrow Z
 var SNOOZE = [".###.#...#..##...##..####.####","#....##..#.#..#.#..#...#..#...",".##..#.#.#.#..#.#..#..#...###.","...#.#..##.#..#.#..#.#....#...","###..#...#..##...##..####.####"]
@@ -262,7 +317,7 @@ var LETTERS = {
     "Æ": "AE", "Œ": "OE", "Þ": "TH", "Ð": "Đ", "ẞ": "SS", "Ə": "E", "Ŋ": "N",
     "[": "(", "]": ")", "’": "'", "‘": "'", "`": "'", "´": "'", "–": "-", "—": "-", "_": " ", "\u00a0": " "
 }
-for (var n in NEAR) for (var q = 0; q < NEAR[n].length; q++) LETTERS[NEAR[n].charAt(q)] = n
+for (var n in NEAR) for (var q = 0; q < NEAR[n].length; q++) if (!MARKS[NEAR[n].charAt(q)]) LETTERS[NEAR[n].charAt(q)] = n
 // Hearts, typed or as an emoji, become a heart of dots. Other emojis and typed faces are left out
 // whole, so that no lone 3, D or bracket stays behind.
 function faces(text) {
@@ -361,7 +416,7 @@ function bars(ctx, left, bottom, much) {
 // n as Network.qml tells it: mobile = bars, none (no SIM), plane, or empty: not known yet
 function signal(ctx, n) {
     if (n.mobile === "plane") cells(ctx, PLANE, 4, 5, 2, 1)
-    if (n.mobile === "none") fineOn(ctx, word("NO SIM"), 2, 9, WHITE)
+    if (n.mobile === "none") fineOn(ctx, word(tr("NO SIM")), 2, 9, WHITE)
     if (n.mobile === "bars") {
         bars(ctx, 4, 19, n.bars)
         if (KINDS[n.kind]) cells(ctx, KINDS[n.kind], 32, 9, 2, 1)
@@ -372,7 +427,7 @@ function signal(ctx, n) {
 function face(ctx, time, level, colon, n) {
     board(ctx)
     if (n) signal(ctx, n)
-    dotsMid(ctx, SMALL, DAYS[time.getDay()].toUpperCase() + " " + time.getDate(), n ? 9 : 5, WHITE)
+    dotsMid(ctx, SMALL, day(time), n ? 9 : 5, WHITE)
     bigClock(ctx, time.getHours(), time.getMinutes(), colon, BLUE, n ? 3 : 0)
     if (level >= 0) dotsMid(ctx, SMALL, level + "%", n ? 32 : 30, level <= 15 ? LOW : WHITE)
 }
@@ -473,6 +528,8 @@ function skyPicture(ctx, code, day, step) {
     }
 }
 var MINUS = ["....","....","....","....","....","####","####"], DEGREE = [".##.","#..#","#..#",".##."]
+// Before the name of a town that was found by the phone's location
+var PIN = [".###.","#####","##.##","#####",".###.",".###.","..#.."]
 function weather(ctx, w, step) {
     board(ctx)
     skyPicture(ctx, w.code, w.day, step)
@@ -482,15 +539,31 @@ function weather(ctx, w, step) {
     picture(ctx, DEGREE, x + wide(BIG, v) + 1, 18, WHITE)
     ctx.fillStyle = "#000000"
     ctx.fillRect(0, 122, 128, 38)
-    var name = latin(w.city), lines = word(name).width <= 64 ? [name] : wrap(name, 62)
+    var name = latin(w.city), pin = w.here ? 7 : 0, lines = word(name).width <= 64 - pin ? [name] : wrap(name, 62 - pin)
     var city = word(lines[Math.floor(step / 8) % lines.length] || "")       // one too long: its lines in turn
+    var from = Math.floor((64 - pin - city.width) / 2)
+    ctx.fillStyle = CORAL
+    for (var j = 0; pin && j < PIN.length; j++) for (var k = 0; k < 5; k++) if (PIN[j].charAt(k) === "#") ctx.fillRect((from + k) * 2, 128 + j * 2, 2, 2)
     ctx.fillStyle = BLUE
-    fine(ctx, city, Math.floor((64 - city.width) / 2), 130)
+    fine(ctx, city, from + pin, 130)
     var hi = word("\u2191" + w.high + "\u00b0"), lo = word("\u2193" + w.low + "\u00b0"), left = Math.floor((64 - hi.width - 6 - lo.width) / 2)
     ctx.fillStyle = CORAL
     fine(ctx, hi, left, 146)
     ctx.fillStyle = GREY
     fine(ctx, lo, left + hi.width + 6, 146)
+}
+
+// ---------- how long the lights being tried out stay on ----------
+function countdown(ctx, left) {
+    board(ctx)
+    dotsMid(ctx, BIG, String(left), 9, WHITE)
+    ctx.fillStyle = YELLOW
+    for (var i = 0; i < Math.min(left, 10); i++) for (var r = 25; r < 27; r++) { dot(ctx, 1 + i * 3, r); dot(ctx, 2 + i * 3, r) }
+    ctx.fillStyle = "#000000"
+    ctx.fillRect(0, 122, 128, 38)
+    var w = word("LIGHTS")
+    ctx.fillStyle = BLUE
+    fine(ctx, w, Math.floor((64 - w.width) / 2), 134)
 }
 
 // ---------- news: messages, missed calls, a call from a long name ----------
@@ -500,7 +573,7 @@ function newsLines(kind, name, app) {
     if (/^[+\d][\d\s()\/-]{8,}$/.test(s)) s = twoLines(s)
     var who = wrap(m ? m[2] : s, 62), group = m ? wrap(m[1], 62) : []
     if (!who.length) { who = group; group = [] }
-    if (!who.length) who = wrap(kind === "message" ? "NEW MESSAGE" : kind === "missed" ? "MISSED CALL" : "INCOMING CALL", 62)      // no letters for it
+    if (!who.length) who = wrap(latin(tr(kind === "message" ? "New message" : kind === "missed" ? "Missed call" : "Incoming call")), 62)      // no letters for it
     // Which app calls; and which one wrote, when it has no sign and its name is not there already
     if (app && (kind !== "message" ? sign(app) : !m && !sign(app) && s.indexOf(latin(app)) < 0)) group = wrap(latin(app), 62)
     var most = Math.max(1, 4 - who.length)
@@ -580,17 +653,17 @@ function clear(ctx, lines, done) {
     board(ctx)
     if (done) {
         picture(ctx, TICK, 9, 10, GREEN)
-        picture(ctx, CLEARED, 1, 25, WHITE)
+        if (tr("CLEARED") === "CLEARED") picture(ctx, CLEARED, 1, 25, WHITE); else heading(ctx, tr("CLEARED"), 25)
         return
     }
-    dotsMid(ctx, SMALL, "CLEAR?", 2, WHITE)
+    heading(ctx, tr("CLEAR?"), 2)
     picture(ctx, BIN, 9, 9, LOW)
     var show = lines.group.concat(lines.who), y = show.length > 1 ? 90 : 98
     for (var i = 0; i < show.length; i++, y += 18) {
         var l = word(show[i])
         fineOn(ctx, l, Math.floor((64 - l.width) / 2), y, i < lines.group.length ? BLUE : WHITE)
     }
-    var yes = word("- YES"), no = word("+ NO")
+    var yes = word("- " + tr("YES")), no = word("+ " + tr("NO"))
     fineOn(ctx, yes, 3, 134, LOW)
     fineOn(ctx, no, 61 - no.width, 134, WHITE)
 }

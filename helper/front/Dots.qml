@@ -14,6 +14,7 @@ Item {
     onTimeChanged: board.requestPaint()
     onLevelChanged: board.requestPaint()
     onColonChanged: board.requestPaint()
+    onLitChanged: board.requestPaint()      // another language may have been chosen
 
     Timer {
         interval: 1000; repeat: true

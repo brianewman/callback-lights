@@ -1,0 +1,1 @@
+Front screen, Music, with Keys: volume: the page always shows the volume, the first press on a dark screen only lights it, and holding a key turns the page. Holding a key no longer changes the volume as well.

@@ -12,12 +12,13 @@ import java.io.File;
 import java.util.*;
 
 public class Main extends Activity {
-  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5, MENU = 6, BATTERY = 7, TWEAKS = 8, UPDATES = 9, FRONT = 10, CITY = 11, GUIDE = 12, CITIES = 13;
+  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5, MENU = 6, BATTERY = 7, TWEAKS = 8, UPDATES = 9, FRONT = 10, CITY = 11, GUIDE = 12, CITIES = 13, BALANCE = 14, LANGUAGE = 15;
   static final String ADD_ROW = "+", HELPER_ROW = "!";
   static final String LATEST = "https://github.com/hozemigel/callback-lights/releases/latest";
   static final String HELPER_URL = LATEST + "/download/lights-helper.rpm", APP_URL = LATEST + "/download/lights.apk";
   static final int WHITE = 0xffffffff, GREY = 0xffbababa, TEAL = 0xff8fcdd2, UNLIT = 0xff343a3d;
   static final int[] COLORS = {0xffc4605a, 0xffcb8850, 0xffcdb260, 0xff68a874, 0xff5a98bb};
+  final List<String> languages = new ArrayList<>(); // to choose from, their codes
   static final String[] NAMES = {"Red", "Orange", "Yellow", "Green", "Blue"};
   static final String[] FIELDS = {"Lights|lamps", "Mode", "Time", "Speed", "Brightness"};
   static final String[][] VALUES = {{"Off", "On"}, Rule.MODES, Rule.TIMES, Rule.SPEEDS, Rule.LEVELS};
@@ -50,6 +51,7 @@ public class Main extends Activity {
   @Override protected void onResume() {
     super.onResume();
     here = true;
+    Player.seen();
     String on = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
     allowed = on != null && on.contains(getPackageName() + "/");
     if (screen == HOME) loadApps();
@@ -135,7 +137,7 @@ public class Main extends Activity {
   }
 
   /** Only the notification part needs notification access. */
-  boolean locked() { return !allowed && screen != MENU && screen != BATTERY && screen != TWEAKS && screen != HELPER && screen != UPDATES && screen != FRONT && screen != CITY && screen != CITIES && screen != GUIDE; }
+  boolean locked() { return !allowed && screen != MENU && screen != LANGUAGE && screen != BATTERY && screen != TWEAKS && screen != HELPER && screen != UPDATES && screen != FRONT && screen != CITY && screen != CITIES && screen != GUIDE && screen != BALANCE; }
 
   /** IPv6 on Wi-Fi as chosen here: "off", "on", or "" when never touched. The helper reads it. */
   File wifiFile() { return new File(getFilesDir(), "wifi-ipv6"); }
@@ -201,11 +203,37 @@ public class Main extends Activity {
   /** The phone has no Bluetooth device it could send sound to. A helper before 1.9.9 does not say. */
   boolean noBluetooth() { return "no".equals(Events.read(new File(Events.dir(this), "bluetooth"))); }
 
+  /** The number keys go with the lights: "yes" from a helper that can do it on this phone, "no" where the phone does not let it. */
+  String keysDone() { return Events.read(new File(Events.dir(this), "keys")); }
+
+  /** Its row in Tweaks, the only one there that does without the helper. */
+  int balanceRow() { return Events.helper(this) ? 5 : 0; }
+
+  /** All five are lit for a minute, anew at every change, so that they can be compared. */
+  void balance() { screen = BALANCE; sel = 0; compare(); }
+  void compare() {
+    Rule r = new Rule();
+    r.lamps = 31; r.time = 3;
+    Player.play(this, r, "test");
+    view.invalidate();
+  }
+  void balance(int i, int d) {
+    int[] b = Rule.balance(this);
+    int at = 0;
+    while (at < Rule.STEPS.length - 1 && Rule.STEPS[at] < b[i]) at++;
+    b[i] = Rule.STEPS[Math.max(0, Math.min(Rule.STEPS.length - 1, at + d))];
+    Rule.setBalance(this, b);
+    compare();
+  }
+
   /** Left and right on a Tweaks row. */
   void tweak(int d) {
+    if (sel == balanceRow()) { if (d > 0) balance(); return; }
+    if (!Events.helper(this)) { helperPage(TWEAKS); return; }
     if (sel == 0) setKeypad((keypad() + d + KEYPAD.length) % KEYPAD.length);
-    else if (sel == 1) setSound((sound() + d + SOUND.length) % SOUND.length);
-    else if (sel == 2) setWifi(!"off".equals(wifi()));
+    else if (sel == 1) { if (keysDone().equals("yes")) { Rule.setKeys(this, !Rule.keys(this)); view.invalidate(); } }
+    else if (sel == 2) setSound((sound() + d + SOUND.length) % SOUND.length);
+    else if (sel == 3) setWifi(!"off".equals(wifi()));
     else setBlue(!blue());
   }
 
@@ -299,6 +327,7 @@ public class Main extends Activity {
     String s = typed.trim();
     int now = ++asking;
     found.clear(); lost = false; looking = s.length() > 1;
+    if (typed.isEmpty() && !Front.location(this).isEmpty() && !front.hasHere()) found.add(new String[]{Front.here(), "My location", "Wherever the phone is"});
     if (looking) view.postDelayed(() -> { if (now == asking && screen == CITY) new Thread(() -> {
       List<String[]> l = Front.cities(s);
       view.post(() -> {
@@ -353,7 +382,7 @@ public class Main extends Activity {
 
   static String duration(int s) { int h = s / 3600, m = s / 60 % 60; return h > 0 ? h + " h " + m + " min" : m + " min"; }
 
-  @Override protected void onPause() { super.onPause(); Player.stop("test"); here = false; show(); }
+  @Override protected void onPause() { super.onPause(); Player.unseen(); here = false; show(); }
 
   void loadApps() {
     PackageManager pm = getPackageManager();
@@ -396,12 +425,18 @@ public class Main extends Activity {
 
   // ---- what the keys do ----
 
-  int count() { return screen == MENU ? ROWS.length : screen == FRONT ? (frontReady() ? WEATHER + 1 : 1) : screen == CITY ? found.size() : screen == CITIES ? Math.min(Front.MOST, front.places.size() + 1) : screen == GUIDE ? PAGES.length - 2 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == TWEAKS ? (Events.helper(this) ? 4 : 1) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + 1; }
+  int count() { return screen == MENU ? ROWS.length : screen == FRONT ? (frontReady() ? WEATHER + 1 : 1) : screen == CITY ? found.size() : screen == CITIES ? Math.min(Front.MOST, front.places.size() + 1) : screen == GUIDE ? PAGES.length - 2 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == BALANCE ? 5 : screen == LANGUAGE ? languages.size() : screen == TWEAKS ? (Events.helper(this) ? 6 : 2) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? 3 : removeRow() + (moves() ? 2 : 1); }
 
   /** On the page of an app, calls or SMS, row 6 leads to its people. */
   boolean hasPeople() { String k = apps.get(app)[0]; return !Rule.isPerson(k) && (!k.startsWith("@") || k.equals(Events.CALL) || k.equals(Events.MISSED) || k.equals(Events.SMS)); }
 
   int removeRow() { return hasPeople() ? 7 : 6; }
+
+  /** The row "Blinks for" comes in under Time, as the fifth, only where there is such a choice. */
+  static final int MOVE = 100;
+  boolean moves() { return screen == EDIT && Events.helper(this) && rule.canMove(apps.get(app)[0]); }
+  int field(int i) { return !moves() || i < 4 ? i : i == 4 ? MOVE : i - 1; }
+  long movesSince;      // when it came in, for its short way in
 
   void people() {
     Player.stop("test");
@@ -504,7 +539,17 @@ public class Main extends Activity {
     else { screen = ROWS[row]; sel = 0; view.invalidate(); }
   }
 
+  /** From the right key of the menu, so that it is found also by who cannot read the words. */
+  void language() {
+    languages.clear(); languages.addAll(Lang.all(this));
+    screen = LANGUAGE; sel = Math.max(0, languages.indexOf(Lang.chosen(this))); view.invalidate();
+  }
+
+  void speak(int i) { sel = i; Lang.choose(this, languages.get(i)); view.invalidate(); }
+
   void back() {
+    if (screen == LANGUAGE) { screen = MENU; sel = 0; view.invalidate(); return; }
+    if (screen == BALANCE) { Player.stop("test"); screen = TWEAKS; sel = balanceRow(); view.invalidate(); return; }
     Player.stop("test");
     if (screen == MENU) { finish(); return; }
     if (screen == HOME || screen == FRONT || screen == BATTERY || screen == TWEAKS || screen == UPDATES || screen == HELPER && helperFrom == MENU) { menu(screen); return; }
@@ -514,11 +559,13 @@ public class Main extends Activity {
     if ((screen == PEOPLE || screen == CITY) && !typed.isEmpty()) { erase(); return; }
     if (screen == CITY) { asking++; if (front.places.isEmpty()) frontPage(WEATHER); else { cities(); sel = front.places.size(); } return; }
     if (screen == CITIES) { frontPage(WEATHER); return; }
-    if (screen == PEOPLE) { open(app); sel = 6; return; }
+    if (screen == PEOPLE) { open(app); sel = moves() ? 7 : 6; return; }
     home(screen == EDIT ? apps.get(app)[0] : screen == ADD ? ADD_ROW : screen == HELPER && !Events.helper(this) ? HELPER_ROW : "");
   }
 
   void action() {
+    if (screen == BALANCE) { Rule.setBalance(this, Rule.BALANCE); compare(); return; }
+    if (screen == MENU) { language(); return; }
     if (screen == FRONT) { guide(); return; }
     if (screen == CITIES) { removeCity(sel); return; }
     if (locked()) return;
@@ -533,20 +580,21 @@ public class Main extends Activity {
   void ok() {
     if (locked()) startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     else if (screen == MENU) openMenu(sel);
+    else if (screen == LANGUAGE) speak(sel);
     else if (screen == FRONT) { if (!frontReady()) helperPage(FRONT); else if (sel == WEATHER) cities(); else tune(sel, 1); }
     else if (screen == CITIES) city(sel);
     else if (screen == CITY) pick(sel);
     else if (screen == GUIDE) return;
     else if (screen == BATTERY) { if (!Events.helper(this)) helperPage(BATTERY); }
-    else if (screen == TWEAKS) { if (Events.helper(this)) tweak(1); else helperPage(TWEAKS); }
+    else if (screen == TWEAKS) tweak(1);
     else if (screen == UPDATES) { if (sel == 0) setUpdates(!updates()); else get(sel - 1); }
     else if (screen == HOME) open(sel);
     else if (screen == HELPER) { if (Events.helper(this) && !helperBehind()) home(Events.ROWS[0][0]); else download(); }
     else if (screen == ADD) add(sel);
     else if (screen == EDIT && sel == 0) toggle(lamp);
     else if (screen == PEOPLE) addPerson(sel);
-    else if (screen == EDIT && sel == removeRow()) remove();
-    else if (screen == EDIT && sel == 6) choose();
+    else if (screen == EDIT && field(sel) == removeRow()) remove();
+    else if (screen == EDIT && field(sel) == 6) choose();
     else change(1);
   }
 
@@ -562,7 +610,13 @@ public class Main extends Activity {
     catch (ActivityNotFoundException e) { android.widget.Toast.makeText(this, Lang.tr("No browser found"), android.widget.Toast.LENGTH_LONG).show(); }
   }
 
-  void toggle(int i) { lamp = i; sel = 0; rule.lamps ^= 1 << i; saved(); }
+  void toggle(int i) {
+    lamp = i; sel = 0;
+    boolean had = moves();
+    rule.lamps ^= 1 << i;
+    if (!had && moves()) movesSince = SystemClock.uptimeMillis();     // a second light: the chase is back
+    saved();
+  }
 
   void saved() { Player.stop("test"); rule.save(this, apps.get(app)[0]); charging(apps.get(app)[0]); view.invalidate(); }
 
@@ -571,11 +625,12 @@ public class Main extends Activity {
 
   void change(int d) {
     if (screen == PEOPLE) { letter(d); return; }
-    if (screen == TWEAKS) { if (Events.helper(this)) tweak(d); return; }
+    if (screen == BALANCE) { balance(sel, d); return; }
+    if (screen == TWEAKS) { if (Events.helper(this) || sel == balanceRow()) tweak(d); return; }
     if (screen == FRONT) { if (frontReady()) tune(sel, d); return; }
     if (screen == BATTERY || screen == CITY || screen == CITIES || screen == GUIDE) return;
     if (screen == UPDATES) { if (sel == 0) setUpdates(!updates()); return; }
-    if (screen == MENU || screen == HELPER || screen == HOME || screen == ADD || screen == EDIT && sel >= 6) return;
+    if (screen == MENU || screen == LANGUAGE || screen == HELPER || screen == HOME || screen == ADD || screen == EDIT && field(sel) >= 6 && field(sel) != MOVE) return;
     if (screen == QUIET) {
       SharedPreferences p = Rule.prefs(this);
       if (sel == 0) p.edit().putBoolean("quiet", !p.getBoolean("quiet", true)).apply();
@@ -585,12 +640,15 @@ public class Main extends Activity {
       return;
     }
     if (sel == 0) { lamp = (lamp + d + 5) % 5; view.invalidate(); return; }
-    int n = VALUES[sel - 1].length;
-    if (sel == 1) rule.on = !rule.on;
-    if (sel == 2) rule.mode = (rule.mode + d + n) % n;
-    if (sel == 3) rule.time = (rule.time + d + n) % n;
-    if (sel == 4) rule.speed = (rule.speed + d + n) % n;
-    if (sel == 5) rule.level = (rule.level + d + n) % n;
+    if (field(sel) == MOVE) { rule.move = (rule.move + d + Rule.MOVES.length) % Rule.MOVES.length; saved(); return; }
+    int i = field(sel), n = VALUES[i - 1].length;
+    boolean had = moves();
+    if (i == 1) rule.on = !rule.on;
+    if (i == 2) rule.mode = (rule.mode() + d + rule.modes()) % rule.modes();
+    if (i == 3) rule.time = (rule.time + d + n) % n;
+    if (i == 4) rule.speed = (rule.speed + d + n) % n;
+    if (i == 5) rule.level = (rule.level + d + n) % n;
+    if (!had && moves()) movesSince = SystemClock.uptimeMillis();
     saved();
   }
 
@@ -679,6 +737,16 @@ public class Main extends Activity {
       tap(200, y, 320, y + h, () -> { m.sel = i; m.change(1); });
     }
 
+    /** The row that leads to the strength of each colour. */
+    void colours(Canvas c, int i, float y, float h) {
+      boolean on = m.sel == i;
+      if (on) selected(c, y, h);
+      text(c, Lang.tr("Colour balance"), 16, y + h / 2 + 7, 20, WHITE, Paint.Align.LEFT, 150);
+      arrow(c, 298, y + h / 2, 1, on ? WHITE : GREY);
+      tap(0, y, 320, y + h, () -> m.balance());
+    }
+    static final String[] EVEN = {"The five lights are not equally strong:", "blue is by far the brightest, green the", "weakest. Default evens them out.", "", "Press OK to set your own."};
+
     /** First row to draw so that the selected one is in view. */
     int scroll(int n) {
       int fit = (int) ((H - 90) / 56);
@@ -739,6 +807,16 @@ public class Main extends Activity {
         out.add(line);
       }
       return out;
+    }
+
+    static final String[] TWEAK = {"Keypad light", "Keys with lights", "Sound out", "IPv6 on Wi-Fi", "Blue light", "Colour balance"};
+    /** Words about the chosen row, under a line and its name: else they seem to belong to the last row. */
+    void about(Canvas c, float y, String name, String... lines) {
+      p.setColor(0xff3a3a3a); c.drawRect(16, y + 5, 304, y + 6, p);
+      text(c, Lang.tr(name), 16, y + 26, 17, WHITE, Paint.Align.LEFT, 290);
+      y += 48;
+      if (!Lang.english()) { words(c, 16, y, 16, 20, 290, H - 52, lines); return; }
+      for (String s : lines) { text(c, s, 16, y, 16, GREY, Paint.Align.LEFT, 290); y += s.isEmpty() ? 9 : 20; }
     }
 
     // The front screen in small, made by dev/front-preview.js with the front screen's own drawing code.
@@ -805,7 +883,7 @@ public class Main extends Activity {
       boolean helper = Events.helper(m), waits = false, turns = false; // waits for the helper, for the internet
       m.show();
       if (m.screen == MENU) {
-        title = "Lights"; left = "Exit";
+        title = "Lights"; left = "Exit"; right = "Language";
         String[][] rows = {
           {"Front screen", m.frontSummary()},
           {"Notifications", m.allowed ? "Colours for each app" : "Needs notification access"},
@@ -816,6 +894,22 @@ public class Main extends Activity {
         for (int i = 0; i < 6; i++) { float y = 46 + i * 56; int at = i; row(c, i, y, Lang.tr(rows[i][0]), rows[i][1], i == 5 ? 200 : 270); tap(0, y, 320, y + 56, () -> m.openMenu(at)); }
         text(c, Lang.tr("Version {0}", m.version()), 304, 46 + 5 * 56 + 44, 15, m.sel == 5 ? 0xffd9eef0 : GREY, Paint.Align.RIGHT, 90); // on the Updates row
         postInvalidateDelayed(helper ? 2000 : 1000); // live battery numbers; notices when the helper is installed
+      } else if (m.screen == LANGUAGE) {
+        title = "Language";
+        String chosen = Lang.chosen(m);
+        final float h = 48;
+        for (int i = 0; i < m.languages.size(); i++) {
+          float y = 46 + i * h, mid = y + h / 2; int at = i; String l = m.languages.get(i);
+          boolean on = m.sel == i, is = l.equals(chosen);
+          if (on) selected(c, y, h);
+          // One ring for each, filled for the chosen one, as in the phone's top menu
+          p.setColor(is ? WHITE : GREY); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); c.drawCircle(25, mid, 8, p); p.setStyle(Paint.Style.FILL);
+          if (is) c.drawCircle(25, mid, 4, p);
+          text(c, Lang.name(l), 46, mid + 7, 20, WHITE, Paint.Align.LEFT, 130);
+          text(c, l.equals("en") ? "" : Lang.own(l), 304, mid + 7, 17, on ? 0xffd9eef0 : GREY, Paint.Align.RIGHT, 120);
+          tap(0, y, 320, y + h, () -> m.speak(at));
+        }
+        text(c, "More languages are coming soon.", 16, 46 + m.languages.size() * h + 34, 17, GREY, Paint.Align.LEFT, 290);
       } else if (m.screen == FRONT && !m.frontReady()) {
         title = "Front screen"; right = "Help";
         note(c, 76, 150, "Clock, messages, calls, alarm, music", "and weather in retro dots, on the", "outer screen of the closed phone.", "");
@@ -827,12 +921,12 @@ public class Main extends Activity {
       } else if (m.screen == FRONT) {
         title = "Front screen"; right = "Help";
         Front f = m.front;
-        String done = Front.done(m), city = Front.name(f.place);
+        String done = Front.done(m), city = Front.here(f.place) ? Lang.tr("HERE") : Front.name(f.place);
         boolean old = f.on && f.old(m), failed = f.gaveUp(m), on = f.on && !failed;
         waits = Front.file(m).exists() && !done.endsWith(" " + f.id);
         String[][] rows = {{"Front screen", on ? "On" : "Off"}, {"Signal, Wi-Fi", f.plain ? "Hidden" : "Shown"}, {"Apps", f.mine ? "My apps" : "All"}, {"Names", f.hidden ? "Hidden" : "Shown"},
           {"New message", f.dark ? "Stays dark" : "Lights up"},
-          {"Music", new String[]{"Keys: songs", "Keys: volume", "Hidden"}[f.music]}, {"Weather", city.isEmpty() ? "Off" : city}};
+          {"Music", new String[]{"Keys: songs", "Keys: volume", "Hidden"}[f.music]}, {"Weather", city.isEmpty() ? "Off" : Front.label(f.place)}};
         for (int i = 0; i < rows.length; i++) option(c, i, 42 + i * 32.5f, 32.5f, rows[i][0], rows[i][1]);
         String[][] words = {
           old ? new String[]{"Update Sailfish OS first:", "Settings, System, Sailfish", "OS updates. Yours is too old", "to show this. Then turn it", "on here again."}
@@ -846,9 +940,10 @@ public class Main extends Activity {
           {"Lights up: the closed phone", "shows it for ten seconds, but", "not in quiet hours.", "Stays dark: you see it when", "you press a volume key."},
           m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
             : f.music == 2 ? new String[]{"Hidden: no page for music.", "The volume keys turn the", "pages, as always."}
-            : f.music == 1 ? new String[]{"The volume keys make it", "louder or quieter, and", "nothing else. Messages still", "show when they come."}
+            : f.music == 1 ? new String[]{"The volume keys make it", "louder or quieter. Hold one:", "the other pages. Messages", "still show when they come."}
             : new String[]{"Press a volume key: next", "song or the one before.", "Hold it: the other pages."},
           f.places.isEmpty() ? new String[]{"Press OK to pick your city.", "The forecast is from", "open-meteo.com, once an", "hour at most.", "Off: nothing is asked."}
+            : Front.here(f.place) && Front.location(m).equals("off") ? new String[]{"Location is off in the", "phone, so this cannot show.", "Turn it on: Settings,", "Location."}
             : city.isEmpty() ? new String[]{"Off: nothing is asked.", "Left, right: your cities.", "OK: add or remove one."}
             : new String[]{"Left, right: your cities, or", "Off. OK: add or remove one.", on ? "Close the phone now and" : "Turn on the front screen", on ? "this city shows first." : "above to see it there.", "From open-meteo.com."}};
         String clock = f.plain ? "plain" : "clock";
@@ -872,14 +967,18 @@ public class Main extends Activity {
           float y = 46 + i * 56; int at = i;
           String first = i < n && f.places.get(i).equals(f.place) ? Lang.tr("Shows first") : "", in = i < n ? f.where.get(i) : "";
           if (i == n) row(c, i, y, Lang.tr("Add a city"), "Up to three", 270);
-          else row(c, i, y, Front.name(f.places.get(i)), in.isEmpty() || first.isEmpty() ? in + first : first + ", " + in, 270);
+          else row(c, i, y, Front.label(f.places.get(i)), in.isEmpty() || first.isEmpty() ? in + first : first + ", " + in, 270);
           tap(0, y, 320, y + 56, () -> m.city(at));
         }
         if (m.sel < n) right = "Remove";
-        note(c, 46 + m.count() * 56 + 34, "OK: this city shows first. The", "others are the pages after it.");
+        boolean here = m.sel < n && Front.here(f.places.get(m.sel));
+        if (here && Front.location(m).equals("off")) note(c, 46 + m.count() * 56 + 34, "Location is off in the phone.", "Turn it on: Settings, Location.", "Until then this page does not show.");
+        else if (here) note(c, 46 + m.count() * 56 + 34, "Looked up once an hour at most, only", "while the front screen is lit.", "open-meteo.com gets it to some 10 km.");
+        else note(c, 46 + m.count() * 56 + 34, "OK: this city shows first. The", "others are the pages after it.");
+        if (here) postInvalidateDelayed(1000); // follows the phone
       } else if (m.screen == CITY) {
         title = search("Type your city"); left = m.typed.isEmpty() ? "Back" : "Delete";
-        if (m.typed.trim().length() < 2) note(c, 80, "Type its first letters, as in an old", "text message: 6 is M, 6 twice is N.", "", "open-meteo.com does the search. It", "gets the letters you type, and for", "the forecast where the city is.", "Nothing else about you.");
+        if (m.typed.trim().length() < 2) note(c, m.found.isEmpty() ? 80 : 136, "Type its first letters, as in an old", "text message: 6 is M, 6 twice is N.", "", "open-meteo.com does the search. It", "gets the letters you type, and for", "the forecast where the city is.", "Nothing else about you.");
         else if (m.looking) { turns = true; text(c, Lang.tr("Searching..."), 16, 80, 17, GREY, Paint.Align.LEFT, 250); }
         else if (m.lost) note(c, 80, "Could not search. Is there internet?");
         else if (m.found.isEmpty()) note(c, 80, "Nothing found.");
@@ -930,42 +1029,60 @@ public class Main extends Activity {
       } else if (m.screen == TWEAKS) {
         title = "Tweaks";
         if (!helper) {
-          note(c, 80, "Tweaks need the helper, because", "they change settings on the Sailfish", "side of the phone.", "", "Press OK to install it.");
-          tap(0, 46, 320, H - 44, () -> m.helperPage(TWEAKS));
+          colours(c, 0, 46, 44);
+          row(c, 1, 90, Lang.tr("More tweaks"), "Install the helper", 270);
+          tap(0, 90, 320, 146, () -> m.helperPage(TWEAKS));
+          if (m.sel == 0) about(c, 158, "Colour balance", EVEN);
+          else about(c, 158, "More tweaks", "The others need the helper, because", "they change settings on the Sailfish", "side of the phone.", "", "Press OK to install it.");
         } else {
           int keys = m.keypad();
           boolean dims = !m.keypadSwitch().isEmpty();
-          option(c, 0, 46, 44, "Keypad light", dims ? Main.KEYPAD_NAMES[keys] : "–");
+          option(c, 0, 46, 34, "Keypad light", dims ? Main.KEYPAD_NAMES[keys] : "–");
+          boolean can = m.keysDone().equals("yes"), along = can && Rule.keys(m);
+          option(c, 1, 80, 34, "Keys with lights", can ? along ? "On" : "Off" : "–");
           int snd = m.sound();
-          option(c, 1, 90, 44, "Sound out", Main.SOUND_NAMES[snd]);
+          option(c, 2, 114, 34, "Sound out", Main.SOUND_NAMES[snd]);
           String w = m.wifi();
           boolean off = "off".equals(w);
-          option(c, 2, 134, 44, "IPv6 on Wi-Fi", off ? "Off" : "On");
+          option(c, 3, 148, 34, "IPv6 on Wi-Fi", off ? "Off" : "On");
           boolean blue = m.blue();
-          option(c, 3, 178, 44, "Blue light", blue ? "On" : "Off");
+          option(c, 4, 182, 34, "Blue light", blue ? "On" : "Off");
+          colours(c, 5, 216, 34);
           waits = !w.isEmpty() && !w.equals(m.wifiDone()) || m.blueFile().exists() && !(blue ? "on" : "off").equals(m.blueDone())
             || dims && m.keypadWaits() || m.soundFile().exists() && !Main.SOUND[snd].equals(m.soundDone());
           if (m.sel == 0) {
-            if (!dims) note(c, 248, "This needs the newest helper:", "choose Helper in the menu and press", "Update.");
-            else if (m.keypadDone().startsWith("no")) note(c, 248, "This version of Sailfish OS lets the", "keys only be off or full.");
-            else if (keys == 0) note(c, 248, "The keys stay dark.", "", "Left, right: how bright they are.");
-            else note(c, 248, "How bright the keys are when they", "light up. The phone itself only", "knows on and off.", "",
+            if (!dims) about(c, 250, TWEAK[m.sel], "This needs the newest helper:", "choose Helper in the menu and press", "Update.");
+            else if (m.keypadDone().startsWith("no")) about(c, 250, TWEAK[m.sel], "This version of Sailfish OS lets the", "keys only be off or full.");
+            else if (keys == 0) about(c, 250, TWEAK[m.sel], "The keys stay dark.", "", "Left, right: how bright they are.");
+            else about(c, 250, TWEAK[m.sel], "How bright the keys are when they light", "up. The phone only knows on and off.", "",
               "When they light up is up to the phone:", "Settings, Keypad.");
             postInvalidateDelayed(1000); // follows the phone
           } else if (m.sel == 1) {
+            if (m.keysDone().equals("no")) about(c, 250, TWEAK[m.sel], "This version of Sailfish OS does not", "let Lights use the keys.");
+            else if (!can) about(c, 250, TWEAK[m.sel], "This needs the newest helper:", "choose Helper in the menu and press", "Update.");
+            else about(c, 250, TWEAK[m.sel], "On: with the phone closed, the keys light", "up with the lights, in the same rhythm,", "for a minute at most.", "", "Not for charging or a low battery.");
+          } else if (m.sel == 2) {
             String now = m.soundNow();
             String goes = now.isEmpty() ? "" : Lang.tr("Sound goes to: {0}", Lang.tr(now));
-            if (snd == 2 && m.noBluetooth()) note(c, 248, goes, "",
-              "No Bluetooth device ready for sound.", "Connect it in the phone's Bluetooth", "settings. If it is connected there,", "disconnect it and connect it again.");
-            else note(c, 248, goes, "",
-              "Stuck on the speaker, or on a", "Bluetooth device that is gone?", "Pick where it should go, then set", "it back to Auto.");
+            if (snd == 2 && m.noBluetooth()) about(c, 250, TWEAK[m.sel], goes, "",
+              "No Bluetooth device ready for sound.", "Connect it in the phone's settings. If it", "is, disconnect it and connect it again.");
+            else about(c, 250, TWEAK[m.sel], goes, "",
+              "Stuck on the speaker, or on a Bluetooth", "device that is gone? Pick where it should", "go, then set it back to Auto.");
             postInvalidateDelayed(1000); // follows the phone
           }
-          else if (m.sel == 2) note(c, 248, "Some home routers wake the phone", "every few seconds over IPv6. Off", "saves battery then: on one phone", "standby went from 3.5 to 5 days.",
-            "Wi-Fi still works, over IPv4.", "Mobile data is not changed.");
-          else note(c, 248, "The phone's own blue light for chats.", "The helper turns it off, so it does", "not mix with your colours in Lights.",
-            "On: the phone blinks blue as well.", "Blue is still yours to pick for", "any app in Notifications.");
+          else if (m.sel == 3) about(c, 250, TWEAK[m.sel], "Some routers wake the phone every few", "seconds over IPv6. Off saves battery then:", "5 days of standby on one phone, not 3.5.", "",
+            "Wi-Fi still works. Mobile data stays as is.");
+          else if (m.sel == 5) about(c, 250, TWEAK[m.sel], EVEN);
+          else about(c, 250, TWEAK[m.sel], "The phone's own blue light for chats. Off,", "so that it does not mix with your colours.", "On: the phone blinks blue as well.", "",
+            "Your apps can still be blue.");
         }
+      } else if (m.screen == BALANCE) {
+        title = "Colour balance";
+        int[] b = Rule.balance(m);
+        if (!Arrays.equals(b, Rule.BALANCE)) right = "Default";
+        for (int i = 0; i < 5; i++) option(c, i, 46 + i * 36, 36, NAMES[i], b[i] + " %");
+        note(c, 248, "All five are lit now, so that you can", "compare them. This is for Medium: Low", "and High follow it.", "",
+          right.isEmpty() ? "Default evens them out, as measured." : "Default, below, brings ours back.");
       } else if (m.screen == UPDATES) {
         title = "Updates"; right = m.updates() ? "Check now" : "";
         option(c, 0, 46, 56, "Updates", m.updates() ? "On" : "Off");
@@ -1057,18 +1174,35 @@ public class Main extends Activity {
           text(c, Lang.tr(NAMES[i]), x, 116, 14, lit || here ? WHITE : GREY, Paint.Align.CENTER, 58);
           tap(x - 29, 48, x + 29, 128, () -> m.toggle(at));
         }
-        boolean people = m.hasPeople(); int h = people ? 32 : 41, last = 134 + (people ? 6 : 5) * h;
-        int[] v = {m.rule.on ? 1 : 0, m.rule.mode, m.rule.time, m.rule.speed, m.rule.level};
-        for (int i = 0; i < 5; i++) option(c, i + 1, 134 + i * h, h, FIELDS[i], i == 2 ? Rule.time(v[2], m.apps.get(m.app)[0]) : VALUES[i][v[i]]);
-        if (people) {
-          if (m.sel == 6) selected(c, 134 + 5 * h, h);
-          text(c, Lang.tr("Add a person"), 16, 134 + 5.5f * h + 7, 20, WHITE, Paint.Align.LEFT, 270);
-          arrow(c, 298, 134 + 5.5f * h, 1, m.sel == 6 ? WHITE : GREY);
-          tap(0, 134 + 5 * h, 320, last, m::choose);
+        // With the row "Blinks for" all of them move a little closer, and it opens between them.
+        boolean people = m.hasPeople(), moves = m.moves();
+        float open = moves ? Math.min(1, (SystemClock.uptimeMillis() - m.movesSince) / 220f) : 0;
+        int rows = people ? 7 : 6;
+        float bottom = 134 + rows * (people ? 32 : 41), more = m.rule.move == 2 ? 16 * open : 0;
+        float h = (bottom - 134 - more) / (rows + open), extra = open * h + more;
+        int[] v = {m.rule.on ? 1 : 0, m.rule.mode(), m.rule.time, m.rule.speed, m.rule.level};
+        for (int i = 0; i < 5; i++)
+          option(c, i < 3 || !moves ? i + 1 : i + 2, 134 + i * h + (i < 3 ? 0 : extra), h, FIELDS[i], i == 2 ? Rule.time(v[2], m.apps.get(m.app)[0]) : VALUES[i][v[i]]);
+        if (moves) {
+          float y = 134 + 3 * h;
+          c.save(); c.clipRect(0, y, 320, y + extra);
+          option(c, 4, y - (1 - open) * h, h, m.rule.mode() == 1 ? "Blinks for" : m.rule.mode() == 2 ? "Fades for" : m.rule.mode() == 3 ? "Chases for" : "Bounces for", Rule.MOVES[m.rule.move]);
+          if (more > 0) text(c, Lang.tr("Uses much more battery"), 16, y + h + 11, 14, GREY, Paint.Align.LEFT, 290);
+          c.restore();
+          if (open < 1) postInvalidateDelayed(16);
         }
-        if (m.sel == m.removeRow()) selected(c, last, h);
-        text(c, Lang.tr("Remove from list"), 16, last + h / 2f + 7, 20, WHITE, Paint.Align.LEFT, 290);
-        tap(0, last, 320, last + h, m::remove);
+        float last = bottom - h;
+        int at = m.field(m.sel);
+        if (people) {
+          float y = last - h;
+          if (at == 6) selected(c, y, h);
+          text(c, Lang.tr("Add a person"), 16, y + h / 2 + 7, 20, WHITE, Paint.Align.LEFT, 270);
+          arrow(c, 298, y + h / 2, 1, at == 6 ? WHITE : GREY);
+          tap(0, y, 320, last, m::choose);
+        }
+        if (at == m.removeRow()) selected(c, last, h);
+        text(c, Lang.tr("Remove from list"), 16, last + h / 2 + 7, 20, WHITE, Paint.Align.LEFT, 290);
+        tap(0, last, 320, bottom, m::remove);
         if (test) postInvalidateDelayed(50);
         if (!Player.reachable()) title = "Lights can't be reached";
       } else {
@@ -1082,10 +1216,11 @@ public class Main extends Activity {
       }
       turns |= slow(waits);
       if (turns) spinner(c);
-      if (m.screen != EDIT && m.screen != CITY && m.screen != PEOPLE || title.startsWith("Lights can")) title = Lang.tr(title); // not the name of an app
+      boolean plain = m.screen == LANGUAGE; // always English there, and on the key that leads there: so it is found from any language
+      if (!plain && m.screen != EDIT && m.screen != CITY && m.screen != PEOPLE || title.startsWith("Lights can")) title = Lang.tr(title); // not the name of an app
       text(c, title, 16, 30, 18, TEAL, Paint.Align.LEFT, turns ? 256 : 288);
-      text(c, Lang.tr(left), 16, H - 16, 17, TEAL, Paint.Align.LEFT, 120);
-      text(c, Lang.tr(right), 304, H - 16, 17, TEAL, Paint.Align.RIGHT, 120);
+      text(c, plain ? left : Lang.tr(left), 16, H - 16, 17, TEAL, Paint.Align.LEFT, 120);
+      text(c, m.screen == MENU ? right : Lang.tr(right), 304, H - 16, 17, TEAL, Paint.Align.RIGHT, 120);
       tap(0, H - 44, 160, H, m::back); tap(160, H - 44, 320, H, m::action);
     }
 

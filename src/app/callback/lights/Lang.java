@@ -4,14 +4,40 @@ import android.content.Context;
 import java.io.*;
 import java.util.*;
 
-/** The app in the phone's language, from assets/lang; a text that is missing there stays English. */
+/** The app in the language chosen in it, from assets/lang; a text that is missing there stays English. */
 class Lang {
   static String code = "en";
   private static final Map<String, String> words = new HashMap<>();
 
+  /** en, cs and so on. */
+  static String chosen(Context c) { String s = Rule.prefs(c).getString("language", ""); return s.isEmpty() ? "en" : s; }
+
+  static void choose(Context c, String to) {
+    Rule.prefs(c).edit().putString("language", to).apply();
+    load(c);
+    Front.changed(c); // the front screen speaks it too
+  }
+
+  /** All there are: English, then one for each file. */
+  static List<String> all(Context c) {
+    List<String> l = new ArrayList<>();
+    try { for (String f : c.getAssets().list("lang")) l.add(f.replace(".txt", "")); } catch (IOException e) { }
+    Collections.sort(l); l.add(0, "en");
+    return l;
+  }
+
+  static String name(String code) { return new Locale(code).getDisplayLanguage(Locale.ENGLISH); }
+
+  /** As its speakers write it. */
+  static String own(String code) {
+    Locale l = new Locale(code);
+    String s = l.getDisplayLanguage(l);
+    return s.substring(0, 1).toUpperCase(l) + s.substring(1);
+  }
+
   static void load(Context c) {
     words.clear();
-    code = Locale.getDefault().getLanguage();
+    code = chosen(c);
     try (BufferedReader b = new BufferedReader(new InputStreamReader(c.getAssets().open("lang/" + code + ".txt"), "UTF-8"))) {
       for (String l; (l = b.readLine()) != null; ) {
         int i = l.indexOf(" = ");

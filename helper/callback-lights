@@ -46,6 +46,17 @@ blue() {
 KEYPAD=/system/osso/dsm/keypadbacklight/enabled
 KEPT=/var/lib/callback-lights/keypad-light # the percentage once more, where it can be read before /home is unlocked
 MCE="dbus-send --system --print-reply --dest=com.nokia.mce /com/nokia/mce/request com.nokia.mce.request"
+TILE=/run/callback-lights-tile # what was chosen in the phone's top menu (KeypadLight.qml) is written here
+# There it is shown too. Kept by the phone, so a try before the user's session is there may fail.
+lit() { conf write $OURS/keypad "\"$1\"" 2> /dev/null; return 0; }
+# From the top menu to where the app keeps it, as if it had been chosen there. The file must stay the app's own.
+tile() {
+  t=$(head -c 8 $TILE/keypad 2> /dev/null | tr -dc 'a-z0-9'); [ -n "$t" ] || return 0
+  : >| $TILE/keypad
+  case "$t" in off|2|5|10|25|50|full) ;; *) return 0 ;; esac
+  [ -d "$A" ] && [ ! -h "$A" ] || return 0
+  rm -f "$A/.keypad-light" && echo "$t $(date +%s)000" > "$A/.keypad-light" && chown -h "$(stat -c %u:%g "$A")" "$A/.keypad-light" && mv "$A/.keypad-light" "$A/keypad-light"
+}
 keypad() {
   kept=$(head -c 2 $KEPT 2> /dev/null)
   if [ ! -e /home/.appsupport ]; then
@@ -60,8 +71,8 @@ keypad() {
   new=; [ "$said" != "$(cat "$D/keypad-light" 2> /dev/null)" ] && new=" show $(cut -d. -f1 /proc/uptime)"
   case "$level" in
     off|full) ;;
-    [1-9]|[1-9][0-9]) /usr/libexec/callback-lights-keys dim || { tell keypad-light "no $said"; return 0; } ;;
-    *) systemctl stop callback-lights-dim; rm -f $KEPT; return 0 ;; # nothing chosen
+    [1-9]|[1-9][0-9]) /usr/libexec/callback-lights-keys dim || { tell keypad-light "no $said"; lit no; return 0; } ;;
+    *) systemctl stop callback-lights-dim; rm -f $KEPT; lit full; return 0 ;; # nothing chosen
   esac
   case "$level$new" in full) dims= ;; *) dims=yes ;; esac
   if [ $level = off ]; then
@@ -81,6 +92,7 @@ keypad() {
     *) [ "$kept" = $level ] || { mkdir -p ${KEPT%/*} && echo $level >| $KEPT; } ;;
   esac
   tell keypad-light "$said"
+  lit $level
 }
 # The phone's own switch for it, for the Tweaks page. After Off there, it also says whether to keep the keys dark.
 keypad_switch() {
@@ -91,6 +103,17 @@ keypad_switch() {
   elif ! systemctl -q is-active callback-lights-dim && /usr/libexec/callback-lights-keys dim; then
     echo 0 >| /run/callback-lights-dim; systemctl start callback-lights-dim
   fi
+}
+
+# The keys go with the five lights while the phone is shut: four numbers from the app, or 0 for no more. The program
+# that makes them weaker does this too. At full it does not run: then it is started for this, and ends by itself.
+along() {
+  said=$(saved keys | head -n 1)
+  case "$said" in *[!0-9\ ]*|'') return 0 ;; esac
+  echo "$said" >| /run/callback-lights-along
+  case "$said" in *\ *) ;; *) return 0 ;; esac
+  systemctl -q is-active callback-lights-dim && return 0
+  /usr/libexec/callback-lights-keys dim && echo 100 >| /run/callback-lights-dim && systemctl start callback-lights-dim
 }
 
 # Where sound goes, as chosen on the Tweaks page: "speaker" or "bluetooth" asks the phone to prefer
@@ -134,7 +157,7 @@ front() {
     tell front "old $id"
   elif [ "$(choice view)" = on ] && [ "$(cat "$D/front" 2> /dev/null)" != "failed $id" ]; then
     # What was chosen, all at once: the page may be about to show it.
-    { echo "[/]"; for k in signal apps names message music quiet place places; do echo "$k=\"$(choice $k)\""; done; } | conf load $OURS/ || return
+    { echo "[/]"; for k in signal apps names message music language quiet place places; do echo "$k=\"$(choice $k)\""; done; } | conf load $OURS/ || return
     # Its two small programs: the volume keys while the phone is shut, and the charger's cable.
     systemctl start callback-lights-keys callback-lights-cable
     # Someone may have a page of their own there: kept, to be put back.
@@ -155,6 +178,13 @@ front() {
     [ "$(cat "$D/front" 2> /dev/null)" = "failed $id" ] || tell front "off $id"
   fi
   return 0
+}
+# Is Location on in the phone's own settings? For the app, where "My location" can be chosen for the weather, and for the page
+# in front/, which looks up the place itself. Nothing is started for this, as it is read again and again.
+located() {
+  l=off
+  while IFS= read -r x; do [ "$x" = enabled=true ] && l=on; done 2> /dev/null < /etc/location/location.conf
+  [ $l = "$location" ] || { tell location $l && conf write $OURS/location "\"$l\"" && location=$l; }
 }
 # The weather is being chosen in the app right now: the page starts with it when the phone is closed.
 show() { [ -n "$shown" ] && conf write $OURS/show "\"$(head -c 20 "$A/show" 2> /dev/null | tr -dc 0-9)\""; }
@@ -280,8 +310,10 @@ saved() { head -c 20000 "$A/$1" 2> /dev/null; }
 # here wakes it up.
 watch() {
   bell= pipe= isold= showlast=start
+  mkdir -p $TILE && { [ -e $TILE/keypad ] || : > $TILE/keypad; } && chown defaultuser $TILE/keypad && chmod 600 $TILE/keypad
   rm -f $BELL; mkfifo -m 600 $BELL && exec 3<> $BELL && pipe=yes
-  last= asked= bluelast= soundlast=start frontlast=start keypadlast=start
+  last= asked= bluelast= soundlast=start frontlast=start keypadlast=start location= trylast=$(saved trying) keyslast=$(saved keys)
+  if /usr/libexec/callback-lights-keys dim; then tell keys yes; else tell keys no; fi
   shown= home= asks= start1= start2= start3=
   [ -e /home/.appsupport ] || keypad
   # Early after a restart the battery reads -1 for a while: wait for it, a minute at most.
@@ -291,6 +323,11 @@ watch() {
   plugged=$(charging)
   [ -e $U ] || [ $plugged = yes ] || unplugged
   while nap; do
+    n=$(saved keys)
+    [ "$n" != "$keyslast" ] && { keyslast=$n; along; }
+    # Lights tried out in the app and until when they are on: the front screen counts the seconds once the phone is shut.
+    n=$(saved trying)
+    [ "$n" != "$trylast" ] && { trylast=$n; [ -n "$shown" ] && conf write $OURS/trying "\"$(echo "$n" | tr -dc a0-9 | head -c 15)\""; }
     # Taken off the charger, also when the phone's own signal for it was missed.
     now_plugged=$(charging)
     [ $plugged = yes ] && [ $now_plugged = no ] && unplugged
@@ -306,12 +343,14 @@ watch() {
     [ "$b" != "$bluelast" ] && { bluelast=$b; [ -n "$b" ] && blue; }
     o=$(saved sound)
     [ "$o" != "$soundlast" ] && { soundlast=$o; [ -n "$o" ] && sound || route; }
+    tile
     k=$(saved keypad-light)
     [ "$k" != "$keypadlast" ] && keypad && keypadlast=$k
     f=$(saved front)
     if [ "$f" != "$frontlast" ] || { [ -d "$D" ] && [ ! -e "$D/front" ]; }; then front && frontlast=$f; fi
     w=$(saved show)
     [ "$w" != "$showlast" ] && show && showlast=$w
+    located
     guard
   done
 }
