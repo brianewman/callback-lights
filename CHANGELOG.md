@@ -9,7 +9,7 @@ To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it c
 ### New
 - **Message text on the front screen**. Turn it on under **Front screen**, **Message text**, and the closed phone shows what the message says, who wrote it and how long ago. A long one goes on with volume up, on up to three pages, and a short one, such as OK, is big and in the middle. Hidden until you turn it on. Thanks to brianewman.
 - **Emojis in dots** in the text of a message: the most used ones, in colour. Others are left out.
-- **Exceptions in quiet hours**: choose apps that light up at night too, under **Notifications**, **Quiet hours**, **Exceptions**. With the helper, calls, missed calls and SMS can be chosen as well, and the front screen lights up for them too.
+- **Exceptions in quiet hours**: choose apps that light up at night too, under **Notifications**, **Quiet hours**, **Exceptions**. With the helper, calls, missed calls and SMS can be chosen as well, and the front screen lights up for them too. Thanks to Educational_Ad_5728.
 - **Lights in Czech**: the app, the front screen and the keypad switch in the top menu. Press the right key, **Language**, on the first page. More languages are coming. Thanks to 72ka.
 
 ### Changed
