@@ -5,7 +5,7 @@
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(root, 'assets/front');
 const D = new Function(fs.readFileSync(path.join(root, 'helper/front/Draw.js'), 'utf8').replace('.pragma library', '') +
-  ';return { textLines, textPage, tr, news, newsLines, face, board, dotsMid, bigClock, weather, word, setLanguage, music, musicLines, alarm, clear, clearLines, dots, dot, wide, clock, glow, BIG, BOLT, YELLOW, SMALL, WHITE, BLUE }')();
+  ';return { WORDS, ago, textLines, textPage, tr, news, newsLines, face, board, dotsMid, bigClock, weather, word, setLanguage, music, musicLines, alarm, clear, clearLines, dots, dot, wide, clock, glow, BIG, BOLT, YELLOW, SMALL, WHITE, BLUE }')();
 
 function png(file, w, h, at) { // at(x, y) = colour as 0xRRGGBB, or -1 for none
   const seen = new Map(), rows = Buffer.alloc((w + 1) * h);
@@ -45,7 +45,9 @@ const mia = message('Mia', 'WhatsApp', '#22c55e', '3');
 page('clock', clock);
 page('plain', c => D.face(c, t, 79, true, null));
 page('message', mia);
-page('text', c => D.textPage(c, t, D.textLines('Mia', 'Hi, I am there in 10 minutes. Coffee?', 'WhatsApp'), 0, '7 MIN AGO', '#22c55e', 'WhatsApp'));
+const HI = 'Hi, I am there in 10 minutes. Coffee?', NEWS = 'Daily News';
+const text = hi => c => D.textPage(c, t, D.textLines('Mia', hi, 'WhatsApp'), 0, D.ago(t - 7 * 60000, +t), '#22c55e', 'WhatsApp');
+page('text', text(HI));
 const call = c => D.news(c, 'call', t, D.newsLines('call', 'Mia', 'WhatsApp'), 0, '', '#22c55e', true, 'WhatsApp');
 const music = c => D.music(c, t, D.musicLines('Last Ninja 2', 'Matt Gray'), 0, 0);
 page('call', call);
@@ -57,16 +59,21 @@ page('charge', c => { // as in DotsCharge.qml
   D.BOLT.forEach((row, r) => { c.fillStyle = D.BOLT.length - 1 - r < Math.round(0.79 * D.BOLT.length) ? D.YELLOW : '#3a3a3a'; [...row].forEach((x, i) => x === '#' && D.dot(c, i + 1, r + 2)); });
 });
 page('hidden', message('New messages', 'WhatsApp', '#22c55e', '3'));
-page('news', message('Daily News', 'Daily News', '#a8a8a8', ''));
+page('news', message(NEWS, NEWS, '#a8a8a8', ''));
 page('weather', c => D.weather(c, { city: '', now: 8, code: 3, day: true, high: 9, low: 6 }, 0));
 
-// The ones with words in them, once more for each language there is
-for (const language of ['cs']) {
+// The ones with words in them, once more for each language in assets/lang. What the message says is in its file too.
+for (const file of fs.readdirSync(path.join(root, 'assets/lang'))) {
+  const language = file.replace('.txt', ''), lines = fs.readFileSync(path.join(root, 'assets/lang', file), 'utf8').split('\n');
+  const say = s => { const l = lines.find(l => l.startsWith(s + ' = ')); if (!l) throw new Error(file + ' has no line "' + s + ' = "'); return l.slice(s.length + 3); };
+  if (!D.WORDS[language]) throw new Error('helper/front/Draw.js has no WORDS for ' + language);
   D.setLanguage(language);
   page('clock-' + language, clock);
   page('plain-' + language, c => D.face(c, t, 79, true, null));
   page('alarm-' + language, c => D.alarm(c, 7, 0, 'ALARM', true));
   page('hidden-' + language, message(D.tr('New messages'), 'WhatsApp', '#22c55e', '3'));
+  page('text-' + language, text(say(HI)));
+  page('news-' + language, message(say(NEWS), say(NEWS), '#a8a8a8', ''));
   D.setLanguage('en');
 }
 

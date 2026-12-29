@@ -832,9 +832,10 @@ public class Main extends Activity {
     }
 
     Bitmap picture(String name) {
-      if (!pictures.containsKey(name)) try (java.io.InputStream in = m.getAssets().open(asset(name))) { pictures.put(name, BitmapFactory.decodeStream(in)); }
-      catch (java.io.IOException e) { pictures.put(name, null); }
-      return pictures.get(name);
+      String key = name + "-" + Lang.code; // another language may be chosen while they are here
+      if (!pictures.containsKey(key)) try (java.io.InputStream in = m.getAssets().open(asset(name))) { pictures.put(key, BitmapFactory.decodeStream(in)); }
+      catch (java.io.IOException e) { pictures.put(key, null); }
+      return pictures.get(key);
     }
 
     /** Pixel for pixel as on the front screen. No name: dark. Not on: faint. */

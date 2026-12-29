@@ -129,6 +129,9 @@ Signal, Wi-Fi = Signál, Wi-Fi
 Apps = Aplikace
 Names = Jména
 Message text = Text zprávy
+# In the small pictures of the front screen (dev/front-preview.js draws them)
+Hi, I am there in 10 minutes. Coffee? = Ahoj, budu tam za 10 minut. Dáš si kávu?
+Daily News = Denní zprávy
 New message = Nová zpráva
 Music = Hudba
 Weather = Počasí
