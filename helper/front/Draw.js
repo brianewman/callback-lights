@@ -227,7 +227,11 @@ function markCells(mark, wd) {
 function word(text) {
     var up = text.toUpperCase(), cells = [], c = 0
     for (var i = 0; i < up.length; i++) {
-        var ch = up.charAt(i), mark = MARKS[ch], of = mark ? mark.charAt(0) : ch, g = of === "N" ? WIDE_N : SMALL[of]
+        var ch = up.charAt(i), mark = MARKS[ch], of = mark ? mark.charAt(0) : ch, g = of === "N" ? WIDE_N : SMALL[of], face = emoji(ch)
+        if (face) {
+            for (var y = 0; y < 9; y++) for (var x = 0; x < 9; x++) if (face.rows[y].charAt(x) !== ".") cells.push([c + x, y - 2, false, TINTS[face.rows[y].charAt(x)]])
+            c += 10
+        }
         if (!g) continue
         for (var j = 0; j < g.length; j++)
             for (var k = 0; k < g[j].length; k++)
@@ -369,8 +373,9 @@ function fine(ctx, w, left, y) {
     var color = ctx.fillStyle
     for (var c = 0; c < w.cells.length; c++) {
         if (w.cells[c][2]) ctx.fillStyle = LOW      // a heart is red
+        if (w.cells[c][3]) ctx.fillStyle = w.cells[c][3]
         ctx.fillRect((left + w.cells[c][0]) * 2, y + w.cells[c][1] * 2, 2, 2)
-        if (w.cells[c][2]) ctx.fillStyle = color
+        if (w.cells[c][2] || w.cells[c][3]) ctx.fillStyle = color
     }
 }
 // The same on the dotted board: EDGE px of black around each letter, so that the board's dots do
@@ -639,6 +644,41 @@ var TICK = ["...........##","..........###",".........###.","........###..","##.
 // The whole width in narrow letters
 var CLEARED = [".##.#...###..#..##..###.##.","#...#...#...#.#.#.#.#...#.#","#...#...##..###.##..##..#.#","#...#...#...#.#.#.#.#...#.#",".##.###.###.#.#.#.#.###.##."]
 // Whose: two lines at most, the group's name above in blue
+// ---------- emojis in the text of a message ----------
+// The most used ones, 9 x 9, each also for those that look much the same (their code points). In a text each is one
+// character, from \uE000 on, the heart last. In names they are left out as before, and so is here what is not among them.
+var EMOJI = [
+    { of: "1F642 1F60A 1F603 1F604 1F600 1F601 1F607 1F917 1F60C 1F60B 263A", rows: ["..yyyyy..",".yyyyyyy.","yykyyykyy","yykyyykyy","yyyyyyyyy","ykyyyyyky","yykyyykyy",".yykkkyy.","..yyyyy.."] },
+    { of: "1F602 1F923 1F606 1F605 1F639", rows: ["..yyyyy..",".yyyyyyy.","ykkyyykky","yyyyyyyyy","bykkkkkyb","bykwwwkyb","byykkkyyb",".yyyyyyy.","..yyyyy.."] },
+    { of: "1F60D 1F970 1F929 1F63B", rows: ["..yyyyy..",".yyyyyyy.","rryryrryr","rrrryrrrr","yrryyyrry","yyyyyyyyy","ykyyyyyky",".ykkkkky.","..yyyyy.."] },
+    { of: "1F618 1F617 1F619 1F61A", rows: ["..yyyyy..",".yyyyyyy.","yykyykkyy","yykyyyyyy","yyyyyyyyy","yyyykyyyy","yyyyykyrr",".yyykyrrr","..yyyy.r."] },
+    { of: "1F62D 1F622 1F625 1F63F", rows: ["..yyyyy..",".yyyyyyy.","ykkyyykky","ybyyyyyby","ybyyyyyby","ybykkkyby","ybkyyykby",".byyyyyb.","..yyyyy.."] },
+    { of: "1F609 1F61C", rows: ["..yyyyy..",".yyyyyyy.","yykyyyyyy","yykyykkky","yyyyyyyyy","ykyyyyyky","yykyyykyy",".yykkkyy.","..yyyyy.."] },
+    { of: "1F44D", rows: ["....ss...","....ss...","...sss...","..ssssss.","sssssssss","ss.ssssss","ss.ssssss","ss.sssss.","...ssss.."] },
+    { of: "1F525", rows: ["....o....","...oo....","...ooo...",".o.oooo..",".oooooooo","ooooyyooo","oooyyyyoo",".ooyyyyo.","..oyyyo.."] },
+    { of: "1F64F", rows: ["...sss...","...sks...","..sskss..","..sskss..",".ssskss..",".ssskssss",".ssskssss","bbbskbbbb","bbb...bbb"] },
+    { of: "1F389 1F38A 1F973", rows: ["r..b..g..","..r...r.b","...y.g...","..yyy..r.","..yoyy...",".yyyoyy.g",".yoyyy...","yyyoy....","yyy......"] },
+    { of: "", rows: [".........",".rrr.rrr.","rrrrrrrrr","rrrrrrrrr","rrrrrrrrr",".rrrrrrr.","..rrrrr..","...rrr...","....r...."] }
+]
+var TINTS = { "y": "#ffd02e", "k": "#000000", "w": WHITE, "b": BLUE, "r": LOW, "o": "#ff8a1f", "s": "#ffc83d", "g": GREEN }
+var EMOJIS = {}
+for (var e = 0; e < EMOJI.length; e++) EMOJI[e].of.split(" ").forEach(function(code) { if (code) EMOJIS[code] = String.fromCharCode(0xE000 + e) })
+var HEART = String.fromCharCode(0xE000 + EMOJI.length - 1)
+function emoji(ch) { return EMOJI[ch.charCodeAt(0) - 0xE000] }
+function said(text) {
+    var o = "", s = String(text).replace(/[\uE000-\uF8FF]/g, "")
+    s = s.replace(/<3+|[\u2661\u2665\u2763\u2764]|\uD83D[\uDC93\uDC95-\uDC9F\uDDA4]|\uD83E[\uDD0D\uDD0E\uDDE1\uDE75-\uDE77]/g, HEART)
+    for (var i = 0; i < s.length; i++) {
+        var a = s.charCodeAt(i), b = s.charCodeAt(i + 1), code = a
+        if (a >= 0xD800 && a < 0xDC00 && b >= 0xDC00 && b < 0xE000) { code = (a - 0xD800) * 0x400 + b - 0xDC00 + 0x10000; i++ }
+        var is = EMOJIS[code.toString(16).toUpperCase()]
+        if (is) o += is
+        else if (code >= 0x1F000 && code < 0x1FB00 || code >= 0x2600 && code < 0x27C0 || code === 0xFE0F || code === 0x200D) continue
+        else o += code > 0xFFFF ? s.substr(i - 1, 2) : s.charAt(i)
+    }
+    return latin(o).trim()
+}
+
 // ---------- the text of a message, if chosen in the app ----------
 
 function cut(line, most) {
@@ -655,8 +695,8 @@ function person(s) {
 }
 // There are letters for most of it: not a picture alone, nor another script
 function legible(text) {
-    var s = latin(text).replace(/\s+/g, ""), n = 0
-    for (var i = 0; i < s.length; i++) if (SMALL[s.charAt(i)] || MARKS[s.charAt(i)]) n++
+    var s = said(text).replace(/\s+/g, ""), n = 0
+    for (var i = 0; i < s.length; i++) if (emoji(s.charAt(i)) || SMALL[s.charAt(i)] || MARKS[s.charAt(i)]) n++
     return n > 0 && n * 2 >= s.length
 }
 // Beside the sign a short name; or the group (the app, if it has no sign) and the name below, or just the time.
@@ -666,13 +706,40 @@ function textLines(name, body, app) {
     var s = latin(name).trim(), m = s.match(/^(.+?)\s*:\s+(.+)$/), group = m ? m[1] : "", who = m ? m[2] : s
     if (!m && app && !sign(app) && s.indexOf(latin(app)) < 0) group = latin(app)
     if (!word(who).width) who = latin(tr("New message"))
-    var beside = !group && word(who).width <= 46, room = beside ? 6 : 5, all = wrap(latin(body), 62), most = room * 3
+    var text = said(body), faces = /[\uE000-\uE0FF]/.test(text)                     // these are higher than letters
+    var beside = !group && word(who).width <= 46, room = (beside ? 6 : 5) - (faces ? 1 : 0), all = wrap(text, 62), most = room * 3
     if (all.length > most) { all = all.slice(0, most); all[most - 1] = cut(all[most - 1] + " ....", 62).replace(/[ .]*$/, "..") }
-    return { head: beside ? who : group ? cut(group, 46) : "", who: beside ? "" : person(who), room: room, lines: all, big: bigLines(latin(body)), parts: Math.max(1, Math.ceil(all.length / room)) }
+    return { head: beside ? who : group ? cut(group, 46) : "", who: beside ? "" : person(who), room: room, lines: all, step: faces ? 19 : 17, big: bigLines(text, beside), parts: Math.max(1, Math.ceil(all.length / room)) }
 }
-function bigLines(s) {
-    var l = wrap(s, 30)
-    return l.length < 3 && s.split(/\s+/).every(function(w) { return word(w).width <= 30 }) ? l : null
+// { lines, faces }: up to two lines of words, then up to three emojis; or up to six emojis alone
+function bigLines(s, beside) {
+    var m = s.match(/^([^\uE000-\uE0FF]*?)\s*([\uE000-\uE0FF\s]*)$/)
+    if (!m) return null                                                             // one is between the words
+    var l = wrap(m[1], 30), f = m[2].replace(/\s+/g, "")
+    if (l.length > (f && !beside ? 1 : 2) || f.length > (l.length ? 3 : 6) || !(l.length + f.length)) return null
+    return l.length === 0 || m[1].split(/\s+/).every(function(w) { return word(w).width <= 30 }) ? { lines: l, faces: f } : null
+}
+function bigText(ctx, b, beside) {
+    var from = beside ? 12 : 16, n = b.lines.length, f = b.faces.length, i, j, k
+    if (!n && f < 3) {                                                              // one or two alone: as big as they can be
+        var size = f === 1 ? 8 : 6, x = 64 - Math.floor((f * 10 - 1) * size / 2), y = Math.floor((from * 4 + 144 - 9 * size) / 2)
+        for (i = 0; i < f; i++) for (j = 0; j < 9; j++) for (k = 0; k < 9; k++) {
+            var ch = emoji(b.faces.charAt(i)).rows[j].charAt(k)
+            if (ch === ".") continue
+            ctx.fillStyle = TINTS[ch]
+            ctx.fillRect(x + (i * 10 + k) * size, y + j * size, size, size)
+        }
+        return
+    }
+    var rows = [], r = 0
+    for (i = 0; i < n; i++, r += 9) rows.push([word(b.lines[i]), r])
+    if (n && f) r -= n > 1 ? 3 : 2                                                  // from the last line of letters to the emojis
+    for (i = 0; i < f; i += 3, r += 10) rows.push([word(b.faces.substr(i, 3)), r + 2])
+    var high = f ? r - 1 : r - 4, top = Math.max(from, from + Math.floor((35 - from - high) / 2))
+    for (i = 0; i < rows.length; i++) {
+        var w = rows[i][0], left = Math.floor((30 - w.width) / 2)
+        for (k = 0; k < w.cells.length; k++) { ctx.fillStyle = w.cells[k][3] || (w.cells[k][2] ? LOW : WHITE); dot(ctx, left + w.cells[k][0], top + rows[i][1] + w.cells[k][1]) }
+    }
 }
 function ago(when, now) {
     if (!when) return ""
@@ -693,19 +760,11 @@ function textPage(ctx, time, l, part, age, tint, app) {
     fineOn(ctx, word(l.head || clock(time)), 17, 14, l.head ? BLUE : "#a8a8a8")
     if (l.who) fineOn(ctx, word(l.who), 1, 39, BLUE)
     if (l.big) {
-        var from = l.who ? 16 : 12, r = from + Math.floor((35 - from - l.big.length * 9 + 4) / 2)
-        ctx.fillStyle = WHITE
-        for (j = 0; j < l.big.length; j++) {
-            var b = word(l.big[j]), left = Math.floor((30 - b.width) / 2)
-            for (k = 0; k < b.cells.length; k++) {
-                ctx.fillStyle = b.cells[k][2] ? LOW : WHITE         // a heart is red
-                dot(ctx, left + b.cells[k][0], r + j * 9 + b.cells[k][1])
-            }
-        }
+        bigText(ctx, l.big, !l.who)
     } else if (l.lines.length === 1) {
         var one = word(l.lines[0])
         fineOn(ctx, one, Math.floor((64 - one.width) / 2), l.who ? 95 : 87, WHITE)
-    } else for (var i = 0; i < l.room && part * l.room + i < l.lines.length; i++) fineOn(ctx, word(l.lines[part * l.room + i]), 1, (l.who ? 63 : 46) + i * 17, WHITE)
+    } else for (var i = 0; i < l.room && part * l.room + i < l.lines.length; i++) fineOn(ctx, word(l.lines[part * l.room + i]), 1, (l.who ? 63 : 46) + i * l.step, WHITE)
     fineOn(ctx, word(age), 1, 148, "#a8a8a8")
     if (l.parts > 1) { var n = word((part + 1) + "/" + l.parts); fineOn(ctx, n, 63 - n.width, 148, "#a8a8a8") }
 }
