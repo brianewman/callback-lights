@@ -45,17 +45,19 @@ Rectangle {
         for (var i = 0; i < weather.length; i++) p.push({ source: "DotsWeather.qml", id: "weather " + weather[i].place, weather: weather[i] })
         return p
     }
-    // With its text, if chosen in the app and there are letters for it
+    // With its text, if chosen in the app and there are letters for it. Or sealed: only who wrote, until volume up opens it
     function withText(p) {
         if (!telling || p.source !== "DotsMessage.qml" || !D.legible(p.words || "")) return p
         var o = {}
         for (var k in p) o[k] = p[k]
-        o.source = "DotsText.qml"
+        if (texts.value === "key" && opened !== p.id + " " + p.when) o.sealed = true
+        else o.source = "DotsText.qml"
         return o
     }
+    property string opened: ""          // which one, and of when: something new in it is sealed again
     readonly property var letter: page.source === "DotsText.qml" ? D.textLines(page.who || "", page.words, page.sms ? "" : page.app || "") : null
     property int part: 0                // of a long text
-    onCurrentChanged: part = 0
+    onCurrentChanged: { part = 0; opened = "" }
     property int index: 0
     // The page seen stays when another one before it comes or goes; if it goes itself, the next takes its place
     property string current: ""
@@ -101,7 +103,7 @@ Rectangle {
         if (appCall) shimmer.call("KeepLit", [true]); else if (keys.exists && !ringing) stay()
         if (greeting || alarmState > 0) { see(); return }
         var last = Math.min(index, pages.length - 1)
-        if (Date.now() - darkSince >= 4000) part = 0
+        if (Date.now() - darkSince >= 4000) { part = 0; opened = "" }
         index = Date.now() - darkSince >= 4000 ? start() : keys.exists ? last : (last + 1) % pages.length
         toWeather()
         see()
@@ -116,8 +118,8 @@ Rectangle {
 
     ConfigurationValue { id: apps; key: "/apps/lights-cover/apps"; defaultValue: "all"; onValueChanged: refresh.restart() }       // all, or those that may show: packages, @sms, @missed
     ConfigurationValue { id: people; key: "/apps/lights-cover/names"; defaultValue: "shown"; onValueChanged: refresh.restart() }  // shown, hidden
-    ConfigurationValue { id: texts; key: "/apps/lights-cover/text"; defaultValue: "" }                                           // shown: the text of messages too, unless names are hidden
-    readonly property bool telling: texts.value === "shown" && !nameless
+    ConfigurationValue { id: texts; key: "/apps/lights-cover/text"; defaultValue: "" }                                           // shown: the text of messages too; key: after volume up. Not if names are hidden
+    readonly property bool telling: (texts.value === "shown" || texts.value === "key") && !nameless
     ConfigurationValue { id: coming; key: "/apps/lights-cover/message"; defaultValue: "lights" }                                  // a new one lights the cover, or it stays dark
     readonly property bool all: apps.value === "all"
     readonly property bool nameless: people.value === "hidden"
@@ -221,6 +223,7 @@ Rectangle {
         sound()
         if (!lit || busy || Date.now() - litSince < 100) return     // the press that lit it
         var asleep = over
+        reading = ""
         stay()
         touched = Date.now()
         first = 0
@@ -230,16 +233,27 @@ Rectangle {
         else if (trying > 0) { tried.value = "" }                   // enough of it: what is there otherwise
         else if (asking) answer(way)
         else if (page.source === "DotsMusic.qml") { songWay = way; hold.restart() }
-        else if (way > 0 && letter && part + 1 < letter.parts) part++
+        else if (way > 0 && more()) { reading = page.id + " " + page.when; hold.restart() }
         else if (way > 0 || !offer()) turn(way)
     }
     function turn(way) { index = (Math.min(index, pages.length - 1) + way + pages.length) % pages.length }
     property int songWay: 0             // the key held on the music page, until it is known if long
-    Timer { id: hold; interval: 500; onTriggered: { var w = root.songWay; root.songWay = 0; root.turn(w) } }
+    Timer { id: hold; interval: 500; onTriggered: { var w = root.reading ? 1 : root.songWay; root.songWay = 0; root.reading = ""; root.turn(w) } }
+    // Volume up on a message with more to read: pressed, the text or its next part; held, the next page
+    property string reading: ""         // the one the key was pressed on, until it is known if long
+    function more() { return !!page.sealed || !!letter && part + 1 < letter.parts }
+    function read() {
+        var it = reading
+        reading = ""
+        hold.stop()
+        if (busy || alarmState > 0 || asking || it !== page.id + " " + page.when || !more()) return       // something else is there by now
+        if (page.sealed) opened = it; else part++
+    }
     // While music plays each press goes here first: the volume stays as it is, until the press proves to be for it
     function sound() { if (plays && shut && !busy && volume.item) volume.item.press() }
     function release() {
         if (volume.item) volume.item.release()
+        if (reading) { read(); return }
         if (!songWay) return
         var way = songWay
         songWay = 0

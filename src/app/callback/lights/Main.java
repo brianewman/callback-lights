@@ -12,7 +12,7 @@ import java.io.File;
 import java.util.*;
 
 public class Main extends Activity {
-  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5, MENU = 6, BATTERY = 7, TWEAKS = 8, UPDATES = 9, FRONT = 10, CITY = 11, GUIDE = 12, CITIES = 13, BALANCE = 14, LANGUAGE = 15, EXCEPT = 16, EXCEPT_ADD = 17;
+  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5, MENU = 6, BATTERY = 7, TWEAKS = 8, UPDATES = 9, FRONT = 10, CITY = 11, GUIDE = 12, CITIES = 13, BALANCE = 14, LANGUAGE = 15, EXCEPT = 16, EXCEPT_ADD = 17, MESSAGES = 18;
   static final String ADD_ROW = "+", HELPER_ROW = "!";
   static final String LATEST = "https://github.com/hozemigel/callback-lights/releases/latest";
   static final String HELPER_URL = LATEST + "/download/lights-helper.rpm", APP_URL = LATEST + "/download/lights.apk";
@@ -137,7 +137,7 @@ public class Main extends Activity {
   }
 
   /** Only the notification part needs notification access. */
-  boolean locked() { return !allowed && screen != MENU && screen != LANGUAGE && screen != BATTERY && screen != TWEAKS && screen != HELPER && screen != UPDATES && screen != FRONT && screen != CITY && screen != CITIES && screen != GUIDE && screen != BALANCE; }
+  boolean locked() { return !allowed && screen != MENU && screen != LANGUAGE && screen != BATTERY && screen != TWEAKS && screen != HELPER && screen != UPDATES && screen != FRONT && screen != MESSAGES && screen != CITY && screen != CITIES && screen != GUIDE && screen != BALANCE; }
 
   /** IPv6 on Wi-Fi as chosen here: "off", "on", or "" when never touched. The helper reads it. */
   File wifiFile() { return new File(getFilesDir(), "wifi-ipv6"); }
@@ -240,7 +240,7 @@ public class Main extends Activity {
   // ---- front screen: what is chosen here the helper gives to the phone's home screen ----
 
   Front front = new Front();
-  static final int MUSIC = 6, WEATHER = 7; // their rows, the last ones
+  static final int NEWS = 1, MUSIC = 2, WEATHER = 3, SIGNAL = 4; // their rows
 
   /** A helper before 2.0 knows nothing of it. */
   boolean frontReady() { return Events.helper(this) && !Front.done(this).isEmpty(); }
@@ -249,14 +249,22 @@ public class Main extends Activity {
 
   void frontPage(int row) { front = Front.load(this); volumeFirst = front.music == 1; screen = FRONT; sel = row; view.invalidate(); }
 
+  /** What the front screen does with messages: a page of its own. */
+  void messages() { screen = MESSAGES; sel = 0; view.invalidate(); }
+
   /** Left and right on a row; OK too, but on Weather that leads to the cities. */
   void tune(int i, int d) {
+    if (screen == MESSAGES) {
+      if (i == 0) front.mine = !front.mine;
+      else if (i == 1) front.hidden = !front.hidden;
+      else if (i == 2) { if (front.hidden) return; front.text = (front.text + d + 3) % 3; }      // without names no text: the choice waits until they are back
+      else front.dark = !front.dark;
+      keep();
+      return;
+    }
     if (i == 0) front.on = !front.on || front.gaveUp(this);
-    else if (i == 1) front.plain = !front.plain;
-    else if (i == 2) front.mine = !front.mine;
-    else if (i == 3) front.hidden = !front.hidden;
-    else if (i == 4) { if (front.hidden) return; front.text = !front.text; }      // without names no text: the choice waits until they are back
-    else if (i == 5) front.dark = !front.dark;
+    else if (i == NEWS) { if (d > 0) messages(); return; }
+    else if (i == SIGNAL) front.plain = !front.plain;
     else if (i == MUSIC) { // round and round, and hidden is always the last one, whichever of the others was there at first
       int[] order = volumeFirst ? new int[]{1, 0, 2} : new int[]{0, 1, 2};
       int at = 0;
@@ -426,7 +434,7 @@ public class Main extends Activity {
 
   // ---- what the keys do ----
 
-  int count() { return screen == MENU ? ROWS.length : screen == FRONT ? (frontReady() ? WEATHER + 1 : 1) : screen == CITY ? found.size() : screen == CITIES ? Math.min(Front.MOST, front.places.size() + 1) : screen == GUIDE ? PAGES.length - 2 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == BALANCE ? 5 : screen == LANGUAGE ? languages.size() : screen == TWEAKS ? (Events.helper(this) ? 6 : 2) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? (quiet() ? 4 : 1) : screen == EXCEPT ? excepted.size() + 1 : screen == EXCEPT_ADD ? rest.size() : removeRow() + (moves() ? 2 : 1); }
+  int count() { return screen == MENU ? ROWS.length : screen == FRONT ? (frontReady() ? SIGNAL + 1 : 1) : screen == MESSAGES ? 4 : screen == CITY ? found.size() : screen == CITIES ? Math.min(Front.MOST, front.places.size() + 1) : screen == GUIDE ? PAGES.length - 2 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == BALANCE ? 5 : screen == LANGUAGE ? languages.size() : screen == TWEAKS ? (Events.helper(this) ? 6 : 2) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? (quiet() ? 4 : 1) : screen == EXCEPT ? excepted.size() + 1 : screen == EXCEPT_ADD ? rest.size() : removeRow() + (moves() ? 2 : 1); }
 
   /** On the page of an app, calls or SMS, row 6 leads to its people. */
   boolean hasPeople() { String k = apps.get(app)[0]; return !Rule.isPerson(k) && (!k.startsWith("@") || k.equals(Events.CALL) || k.equals(Events.MISSED) || k.equals(Events.SMS)); }
@@ -588,6 +596,7 @@ public class Main extends Activity {
     if ((screen == PEOPLE || screen == CITY) && !typed.isEmpty()) { erase(); return; }
     if (screen == CITY) { asking++; if (front.places.isEmpty()) frontPage(WEATHER); else { cities(); sel = front.places.size(); } return; }
     if (screen == CITIES) { frontPage(WEATHER); return; }
+    if (screen == MESSAGES) { frontPage(NEWS); return; }
     if (screen == EXCEPT) { screen = QUIET; sel = 3; view.invalidate(); return; }
     if (screen == EXCEPT_ADD) { exceptions(EXCEPT, excepted.size()); return; }
     if (screen == PEOPLE) { open(app); sel = moves() ? 7 : 6; return; }
@@ -614,6 +623,7 @@ public class Main extends Activity {
     else if (screen == MENU) openMenu(sel);
     else if (screen == LANGUAGE) speak(sel);
     else if (screen == FRONT) { if (!frontReady()) helperPage(FRONT); else if (sel == WEATHER) cities(); else tune(sel, 1); }
+    else if (screen == MESSAGES) tune(sel, 1);
     else if (screen == CITIES) city(sel);
     else if (screen == CITY) pick(sel);
     else if (screen == GUIDE) return;
@@ -662,6 +672,7 @@ public class Main extends Activity {
     if (screen == BALANCE) { balance(sel, d); return; }
     if (screen == TWEAKS) { if (Events.helper(this) || sel == balanceRow()) tweak(d); return; }
     if (screen == FRONT) { if (frontReady()) tune(sel, d); return; }
+    if (screen == MESSAGES) { tune(sel, d); return; }
     if (screen == BATTERY || screen == CITY || screen == CITIES || screen == GUIDE || screen == EXCEPT || screen == EXCEPT_ADD || screen == QUIET && sel == 3) return;
     if (screen == UPDATES) { if (sel == 0) setUpdates(!updates()); return; }
     if (screen == MENU || screen == LANGUAGE || screen == HELPER || screen == HOME || screen == ADD || screen == EDIT && field(sel) >= 6 && field(sel) != MOVE) return;
@@ -775,12 +786,18 @@ public class Main extends Activity {
     }
 
     /** The row that leads to the strength of each colour. */
-    void colours(Canvas c, int i, float y, float h) {
+    void colours(Canvas c, int i, float y, float h) { leads(c, i, y, h, "Colour balance", () -> m.balance()); }
+
+    /** The picture of a message, as it would show at first. */
+    static String message(Front f) { return f.hidden ? "hidden" : f.text == 0 ? "text" : "message"; }
+
+    /** A row that opens a page of its own. */
+    void leads(Canvas c, int i, float y, float h, String label, Runnable open) {
       boolean on = m.sel == i;
       if (on) selected(c, y, h);
-      text(c, Lang.tr("Colour balance"), 16, y + h / 2 + 7, 20, WHITE, Paint.Align.LEFT, 150);
+      text(c, Lang.tr(label), 16, y + h / 2 + 7, 20, WHITE, Paint.Align.LEFT, 150);
       arrow(c, 298, y + h / 2, 1, on ? WHITE : GREY);
-      tap(0, y, 320, y + h, () -> m.balance());
+      tap(0, y, 320, y + h, open);
     }
     static final String[] EVEN = {"The five lights are not equally strong:", "blue is by far the brightest, green the", "weakest. Default evens them out.", "", "Press OK to set your own."};
 
@@ -962,24 +979,17 @@ public class Main extends Activity {
         String done = Front.done(m), city = Front.here(f.place) ? Lang.tr("HERE") : Front.name(f.place);
         boolean old = f.on && f.old(m), failed = f.gaveUp(m), on = f.on && !failed;
         waits = Front.file(m).exists() && !done.endsWith(" " + f.id);
-        String[][] rows = {{"Front screen", on ? "On" : "Off"}, {"Signal, Wi-Fi", f.plain ? "Hidden" : "Shown"}, {"Apps", f.mine ? "My apps" : "All"}, {"Names", f.hidden ? "Hidden" : "Shown"},
-          {"Message text", f.text && !f.hidden ? "Shown" : "Hidden"}, {"New message", f.dark ? "Stays dark" : "Lights up"},
-          {"Music", new String[]{"Keys: songs", "Keys: volume", "Hidden"}[f.music]}, {"Weather", city.isEmpty() ? "Off" : Front.label(f.place)}};
-        for (int i = 0; i < rows.length; i++) option(c, i, 42 + i * 28.5f, 28.5f, rows[i][0], rows[i][1], i != 4 || !f.hidden);
+        String[][] rows = {{"Front screen", on ? "On" : "Off"}, {"Messages", ""}, {"Music", new String[]{"Keys: songs", "Keys: volume", "Hidden"}[f.music]},
+          {"Weather", city.isEmpty() ? "Off" : Front.label(f.place)}, {"Signal, Wi-Fi", f.plain ? "Hidden" : "Shown"}};
+        for (int i = 0; i < rows.length; i++)
+          if (i == NEWS) leads(c, i, 42 + i * 44, 44, rows[i][0], () -> m.messages());
+          else option(c, i, 42 + i * 44, 44, rows[i][0], rows[i][1]);
         String[][] words = {
           old ? new String[]{"Update Sailfish OS first:", "Settings, System, Sailfish", "OS updates. Yours is too old", "to show this. Then turn it", "on here again."}
             : failed ? new String[]{"It turned itself off: the", "phone's home screen had", "trouble with it. Turn it on", "to try once more."}
             : on ? new String[]{"Clock, messages, calls,", "alarm, music and charging", "are all on. Weather needs", "a city. Help shows them", "all, and what the keys do."}
             : new String[]{"Clock, messages, calls,", "alarm, music, weather and", "charging in retro dots.", "Off: the phone's own screen.", "Help shows how it works."},
-          m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
-            : new String[]{"Shown: the mobile signal,", "LTE or 3G, and Wi-Fi above", "the clock.", "Hidden: only the date, time", "and battery."},
-          {"All: every app shows.", "My apps: only those with", "lights on in Notifications,", "so no news you don't need.", "Calls always show."},
-          {"Shown: who wrote.", "Hidden: only the app and", "how many, so nobody", "reads names from your", "closed phone."},
-          m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
-            : f.hidden ? new String[]{"Names are hidden, so the", "text does not show either."}
-            : f.text ? new String[]{"Shown: what they wrote, as", "soon as it comes. Anyone", "near the phone can read it.", "Volume up: the rest of a", "long one."}
-            : new String[]{"Hidden: only who wrote, not", "what."},
-          {"Lights up: the closed phone", "shows it for ten seconds, but", "not in quiet hours.", "Stays dark: you see it when", "you press a volume key."},
+          {"Which apps show, names,", "the text of messages, and", "if a new one lights up.", "OK: choose."},
           m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
             : f.music == 2 ? new String[]{"Hidden: no page for music.", "The volume keys turn the", "pages, as always."}
             : f.music == 1 ? new String[]{"The volume keys make it", "louder or quieter. Hold one:", "the other pages. Messages", "still show when they come."}
@@ -987,11 +997,33 @@ public class Main extends Activity {
           f.places.isEmpty() ? new String[]{"Press OK to pick your city.", "The forecast is from", "open-meteo.com, once an", "hour at most.", "Off: nothing is asked."}
             : Front.here(f.place) && Front.location(m).equals("off") ? new String[]{"Location is off in the", "phone, so this cannot show.", "Turn it on: Settings,", "Location."}
             : city.isEmpty() ? new String[]{"Off: nothing is asked.", "Left, right: your cities.", "OK: add or remove one."}
-            : new String[]{"Left, right: your cities, or", "Off. OK: add or remove one.", on ? "Close the phone now and" : "Turn on the front screen", on ? "this city shows first." : "above to see it there.", "From open-meteo.com."}};
+            : new String[]{"Left, right: your cities, or", "Off. OK: add or remove one.", on ? "Close the phone now and" : "Turn on the front screen", on ? "this city shows first." : "above to see it there.", "From open-meteo.com."},
+          m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
+            : new String[]{"Shown: the mobile signal,", "LTE or 3G, and Wi-Fi above", "the clock.", "Hidden: only the date, time", "and battery."}};
         String clock = f.plain ? "plain" : "clock";
-        String[] pictures = {clock, clock, f.mine ? "message" : "news", f.hidden ? "hidden" : "message", f.hidden ? "hidden" : f.text ? "text" : "message", f.dark ? null : f.hidden ? "hidden" : f.text ? "text" : "message", new String[]{"music", "volume", clock}[f.music], "weather"};
-        int at = Math.min(m.sel, WEATHER);
+        String[] pictures = {clock, message(f), new String[]{"music", "volume", clock}[f.music], "weather", clock};
+        int at = Math.min(m.sel, SIGNAL);
         preview(c, 274, pictures[at], at == WEATHER ? city : "", on && (at != WEATHER || !city.isEmpty()));
+        words(c, TEXT, 289, 16, 21, 198, H - 44, words[at]);
+      } else if (m.screen == MESSAGES) {
+        title = "Messages";
+        Front f = m.front;
+        waits = Front.file(m).exists() && !Front.done(m).endsWith(" " + f.id);
+        String[][] rows = {{"Apps", f.mine ? "My apps" : "All"}, {"Names", f.hidden ? "Hidden" : "Shown"}, {"Message text", f.hidden ? "Hidden" : new String[]{"Shown", "After a key", "Hidden"}[f.text]},
+          {"New message", f.dark ? "Stays dark" : "Lights up"}};
+        for (int i = 0; i < rows.length; i++) option(c, i, 42 + i * 44, 44, rows[i][0], rows[i][1], i != 2 || !f.hidden);
+        String[][] words = {
+          {"All: every app shows.", "My apps: only those with", "lights on in Notifications,", "so no news you don't need.", "Calls always show."},
+          {"Shown: who wrote.", "Hidden: only the app and", "how many, so nobody", "reads names from your", "closed phone."},
+          m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
+            : f.hidden ? new String[]{"Names are hidden, so the", "text does not show either."}
+            : f.text == 0 ? new String[]{"Shown: what they wrote, as", "soon as it comes. Anyone", "near the phone can read it.", "Volume up: the rest of a", "long one."}
+            : f.text == 1 ? new String[]{"First only who wrote.", "Volume up: what they", "wrote. So nobody near", "the phone reads it before", "you do."}
+            : new String[]{"Hidden: only who wrote, not", "what."},
+          {"Lights up: the closed phone", "shows it for ten seconds, but", "not in quiet hours.", "Stays dark: you see it when", "you press a volume key."}};
+        String[] pictures = {f.mine ? "message" : "news", f.hidden ? "hidden" : "message", message(f), f.dark ? null : message(f)};
+        int at = Math.min(m.sel, 3);
+        preview(c, 274, pictures[at], "", f.on && !f.gaveUp(m));
         words(c, TEXT, 289, 16, 21, 198, H - 44, words[at]);
       } else if (m.screen == GUIDE) {
         title = "What it shows";

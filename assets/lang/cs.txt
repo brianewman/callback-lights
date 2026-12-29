@@ -141,6 +141,8 @@ Signal, Wi-Fi = Signál, Wi-Fi
 Apps = Aplikace
 Names = Jména
 Message text = Text zprávy
+Messages = Zprávy
+After a key = Po stisku
 # In the small pictures of the front screen (dev/front-preview.js draws them)
 Hi, I am there in 10 minutes. Coffee? = Ahoj, budu tam za 10 minut. Dáš si kávu?
 Daily News = Denní zprávy
@@ -163,6 +165,8 @@ Shown: the mobile signal, LTE or 3G, and Wi-Fi above the clock. Hidden: only the
 All: every app shows. My apps: only those with lights on in Notifications, so no news you don't need. Calls always show. = Všechny: ukáže se každá aplikace. Moje: jen ty se zapnutými světly v Oznámeních. Hovory se ukážou vždy.
 Shown: who wrote. Hidden: only the app and how many, so nobody reads names from your closed phone. = Zobrazeno: kdo psal. Skryto: jen aplikace a počet, aby nikdo nečetl jména ze zavřeného telefonu.
 Hidden: only who wrote, not what. = Skryto: jen kdo psal, ne co.
+First only who wrote. Volume up: what they wrote. So nobody near the phone reads it before you do. = Nejdřív jen kdo psal. Hlasitost nahoru: co napsal. Nikdo poblízku to tak nepřečte dřív než vy.
+Which apps show, names, the text of messages, and if a new one lights up. OK: choose. = Které aplikace se zobrazí, jména, text zpráv a zda nová rozsvítí displej. OK: vybrat.
 Shown: what they wrote, as soon as it comes. Anyone near the phone can read it. Volume up: the rest of a long one. = Zobrazeno: co napsali, hned jak zpráva přijde. Přečte si ji každý poblízku. Hlasitost nahoru: zbytek dlouhé zprávy.
 Names are hidden, so the text does not show either. = Jména jsou skrytá, proto se nezobrazí ani text.
 Lights up: the closed phone shows it for ten seconds, but not in quiet hours. Stays dark: you see it when you press a volume key. = Rozsvítí: zavřený telefon ji ukáže na deset sekund, ne v tichých hodinách. Nerozsvítí: uvidíte ji po stisku hlasitosti.
