@@ -12,7 +12,7 @@ var WORDS = {
         "NO SIM": "BEZ SIM", "NEW": "NOVÉ", "HIDDEN": "SKRYTÉ", "MUSIC": "HUDBA", "ALARM": "BUDÍK", "SNOOZE": "ODLOŽENO",
         "New message": "Nová zpráva", "New messages": "Nové zprávy", "Missed call": "Zmeškaný hovor", "Missed calls": "Zmeškané hovory", "Incoming call": "Příchozí hovor",
         "CLEAR?": "SMAZAT?", "CLEARED": "SMAZÁNO", "YES": "ANO", "NO": "NE", "HERE": "TADY",
-        "NOW": "TEĎ", "# MIN AGO": "PŘED # MIN", "# H AGO": "PŘED # H", "# D AGO": "PŘED # D"
+        "NOW": "TEĎ", "# MIN AGO": "# MIN", "# H AGO": "# H", "# D AGO": "# D"
     }
 }
 var words = {}
