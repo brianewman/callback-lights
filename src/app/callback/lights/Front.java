@@ -16,6 +16,10 @@ class Front {
   /** The text of messages: at once, after volume up, or never. */
   static final String[] TEXT = {"shown", "key", "hidden"};
   int text = 2;
+  /** The look of the front screen. */
+  static final String[] THEMES = {"dots", "clean", "terminal", "digital", "c64"};
+  static final String[] THEME_NAMES = {"Dots", "Clean", "Terminal", "Digital", "C64"};
+  int theme;
   /** The music page: the volume keys change the song or the volume there, or it does not show. */
   static final String[] MUSIC = {"songs", "volume", "hidden"};
   int music;
@@ -35,6 +39,7 @@ class Front {
         switch (l.substring(0, Math.max(0, l.indexOf('=')))) {
           case "id": f.id = v; break;
           case "view": f.on = v.equals("on"); break;
+          case "theme": f.theme = Math.max(0, Arrays.asList(THEMES).indexOf(v)); break;
           case "signal": f.plain = v.equals("hidden"); break;
           case "apps": f.apps = v; f.mine = !v.equals("all"); break;
           case "names": f.hidden = v.equals("hidden"); break;
@@ -67,7 +72,7 @@ class Front {
     quiet = Rule.quiet(c); except = String.join(" ", Rule.excepted(c)); language = Lang.chosen(c);
     File f = new File(c.getFilesDir(), "front.new");
     try (FileWriter w = new FileWriter(f)) {
-      w.write("id=" + id + "\nview=" + (on ? "on" : "off") + "\nsignal=" + (plain ? "hidden" : "shown") + "\napps=" + apps + "\nnames=" + (hidden ? "hidden" : "shown")
+      w.write("id=" + id + "\nview=" + (on ? "on" : "off") + "\ntheme=" + THEMES[theme] + "\nsignal=" + (plain ? "hidden" : "shown") + "\napps=" + apps + "\nnames=" + (hidden ? "hidden" : "shown")
         + "\ntext=" + TEXT[text] + "\nmessage=" + (dark ? "dark" : "lights") + "\nopen=" + (enter ? "message" : "usual") + "\nmusic=" + MUSIC[music] + "\nlanguage=" + language + "\nquiet=" + quiet + "\nexcept=" + except + "\nplace=" + place + "\ncity=" + city
         + "\nplaces=" + String.join(";", places) + "\nwhere=" + String.join(";", where.subList(0, places.size())) + "\n");
     } catch (IOException e) { return false; }

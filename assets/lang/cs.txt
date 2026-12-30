@@ -137,6 +137,18 @@ For the front screen this needs the newest helper: choose Helper in the menu and
 Lights stay off during quiet hours. Messages still arrive as usual. = V tichých hodinách světla nesvítí. Zprávy chodí jako obvykle.
 
 # Front screen
+Theme = Motiv
+Dots = Body
+Clean = Čistý
+Terminal = Terminál
+Digital = Digitální
+C64 = C64
+Dots: the original retro dot-matrix look. = Body: původní retro bodový vzhled.
+Clean: crisp sans-serif letters and smooth vector icons. = Čistý: ostré bezpatkové písmo a hladké vektorové ikony.
+Terminal: retro Commodore phosphor CRT look with scanlines. = Terminál: retro fosforový CRT vzhled Commodore.
+Digital: seven-segment watch and LED display look. = Digitální: sedmisegmentový vzhled hodinek a LED displeje.
+C64: classic Commodore 64 blue BASIC screen and disk directory look. = C64: klasická modrá obrazovka Commodore 64 BASIC a výpis disku.
+Clock, messages, calls, alarm, music, weather and charging on the outer screen. Off: the phone's own screen. Help shows how it works. = Hodiny, zprávy, hovory, budík, hudba, počasí a nabíjení na vnějším displeji. Vypnuto: displej telefonu. Více ukáže Nápověda.
 Signal, Wi-Fi = Signál, Wi-Fi
 Apps = Aplikace
 Names = Jména

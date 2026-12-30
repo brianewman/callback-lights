@@ -160,7 +160,11 @@ Rectangle {
     function lights(p) { return (p.person || !all || (quietNow() && excepted(p))) && !hush(p) }
     // Of the page's own words and the days: chosen in the app
     ConfigurationValue { id: language; key: "/apps/lights-cover/language"; defaultValue: ""; onValueChanged: root.speak() }
-    function speak() { D.setLanguage(language.value || "en"); refresh.restart(); pick() }
+    function speak() { D.setLanguage(language.value || "en"); themeRev++; refresh.restart(); pick() }
+    // The look of the front screen: dots, clean, terminal, digital
+    ConfigurationValue { id: theme; key: "/apps/lights-cover/theme"; defaultValue: "dots"; onValueChanged: root.style() }
+    property int themeRev: 0
+    function style() { D.setTheme(theme.value || "dots"); themeRev++ }
     // The helper takes this away and waits for it to come back: so it knows that the page is really there
     ConfigurationValue { id: alive; key: "/apps/lights-cover/alive"; onValueChanged: root.here() }
     function here() { if (started && alive.value !== "yes") alive.value = "yes" }
@@ -639,7 +643,7 @@ Rectangle {
     }
     Timer { id: refresh; interval: 50; onTriggered: root.collect() }
     // What was kept from before the phone was started is not announced as a change
-    Component.onCompleted: { D.setTwelve(clock.value === "12"); D.setLanguage(language.value || "en"); shownFor = show.value; started = true; here(); refresh.restart() }
+    Component.onCompleted: { D.setTwelve(clock.value === "12"); D.setLanguage(language.value || "en"); D.setTheme(theme.value || "dots"); themeRev++; shownFor = show.value; started = true; here(); refresh.restart() }
 
     // An app that calls, by the form of its notice: 1 = it rings, 2 = being talked, 3 = missed (the phone's own too)
     function calling(o) {
@@ -1178,6 +1182,7 @@ Rectangle {
                 Binding { target: view.item; property: "most"; value: volume.item ? volume.item.most : 0; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "loud"; value: root.forVolume && volume.item ? volume.item.now : -1; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "t"; value: view.on ? root.t : 0 }
+                Binding { target: view.item; property: "theme"; value: root.themeRev }
             }
         }
     }
@@ -1192,5 +1197,6 @@ Rectangle {
         Binding { target: question.item; property: "app"; value: root.clearing && !root.clearing.sms ? root.clearing.app : ""; when: !!root.clearing }
         Binding { target: question.item; property: "done"; value: root.cleared }
         Binding { target: question.item; property: "rest"; value: root.rest }
+        Binding { target: question.item; property: "theme"; value: root.themeRev }
     }
 }

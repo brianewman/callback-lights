@@ -263,7 +263,7 @@ public class Main extends Activity {
   // ---- front screen: what is chosen here the helper gives to the phone's home screen ----
 
   Front front = new Front();
-  static final int NEWS = 1, MUSIC = 2, WEATHER = 3, SIGNAL = 4; // their rows
+  static final int THEME = 1, NEWS = 2, MUSIC = 3, WEATHER = 4, SIGNAL = 5; // their rows
 
   /** A helper before 2.0 knows nothing of it. */
   boolean frontReady() { return Events.helper(this) && !Front.done(this).isEmpty(); }
@@ -287,6 +287,7 @@ public class Main extends Activity {
       return;
     }
     if (i == 0) front.on = !front.on || front.gaveUp(this);
+    else if (i == THEME) front.theme = (front.theme + d + Front.THEMES.length) % Front.THEMES.length;
     else if (i == NEWS) { if (d > 0) messages(); return; }
     else if (i == SIGNAL) front.plain = !front.plain;
     else if (i == MUSIC) { // round and round, and hidden is always the last one, whichever of the others was there at first
@@ -927,16 +928,31 @@ public class Main extends Activity {
     static final String LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZČĆŠŽĐ0123456789-.' ÁÄĎÉĚËÍŇŃÑÓÖŘŤÚŮÜÝŹŻ", WIDTHS = "44444444344455444445455555444554344444444311244444435554445444555";
     static final int TEXT = 118;
     final Map<String, Bitmap> pictures = new HashMap<>();
+    Set<String> frontAssets;
 
-    /** Pictures with words in them there are in each language. */
-    String asset(String name) throws java.io.IOException {
-      String own = name + "-" + Lang.code + ".png";
-      return "front/" + (Arrays.asList(m.getAssets().list("front")).contains(own) ? own : name + ".png");
+    Set<String> frontFiles() throws java.io.IOException {
+      if (frontAssets == null) frontAssets = new HashSet<>(Arrays.asList(m.getAssets().list("front")));
+      return frontAssets;
     }
 
-    Bitmap picture(String name) {
-      String key = name + "-" + Lang.code; // another language may be chosen while they are here
-      if (!pictures.containsKey(key)) try (java.io.InputStream in = m.getAssets().open(asset(name))) { pictures.put(key, BitmapFactory.decodeStream(in)); }
+    /** Pictures with words in them there are in each language, and per theme when available. */
+    String asset(String name, String theme) throws java.io.IOException {
+      Set<String> files = frontFiles();
+      if (theme != null && !theme.equals("dots")) {
+        String themedLang = theme + "-" + name + "-" + Lang.code + ".png";
+        if (files.contains(themedLang)) return "front/" + themedLang;
+        String themed = theme + "-" + name + ".png";
+        if (files.contains(themed)) return "front/" + themed;
+      }
+      String own = name + "-" + Lang.code + ".png";
+      return "front/" + (files.contains(own) ? own : name + ".png");
+    }
+
+    Bitmap picture(String name) { return picture(name, null); }
+
+    Bitmap picture(String name, String theme) {
+      String key = (theme == null ? "dots" : theme) + "-" + name + "-" + Lang.code;
+      if (!pictures.containsKey(key)) try (java.io.InputStream in = m.getAssets().open(asset(name, theme))) { pictures.put(key, BitmapFactory.decodeStream(in)); }
       catch (java.io.IOException e) { pictures.put(key, null); }
       return pictures.get(key);
     }
@@ -946,11 +962,20 @@ public class Main extends Activity {
       float px = 320f / getWidth(), w = 128 * px, h = 160 * px;
       p.setColor(UNLIT); c.drawRect(16 - px, y - px, 16 + w + px, y + h + px, p);
       p.setColor(0xff000000); c.drawRect(16, y, 16 + w, y + h, p);
-      Bitmap b = name == null ? null : picture(name);
+      String th = Front.THEMES[m.front.theme];
+      Bitmap b = name == null ? null : picture(name, th);
       if (b == null) return;
       p.setFilterBitmap(false); p.setAlpha(on ? 255 : 90);
       c.drawBitmap(b, null, new RectF(16, y, 16 + w, y + h), p);
-      if (!city.isEmpty()) word(c, city, 16, y + 124 * px, px);
+      if (!city.isEmpty()) {
+        if (th.equals("dots")) word(c, city, 16, y + 124 * px, px);
+        else {
+          int col = th.equals("terminal") ? 0xff39ff6a : th.equals("digital") ? 0xff58f0e0 : th.equals("c64") ? 0xffedf171 : 0xff64c8dc;
+          float cy = y + (th.equals("digital") ? 115 : th.equals("c64") ? 114 : 123) * px;
+          String label = th.equals("terminal") ? "> " + city.toUpperCase(Locale.ROOT) : th.equals("c64") ? "\"" + city.toUpperCase(Locale.ROOT) + "\"" : th.equals("digital") ? city.toUpperCase(Locale.ROOT) : city;
+          text(c, label, 16 + w / 2, cy, 12 * px, col, Paint.Align.CENTER, w - 12 * px);
+        }
+      }
       p.setAlpha(255);
     }
 
@@ -1029,16 +1054,24 @@ public class Main extends Activity {
         String done = Front.done(m), city = Front.here(f.place) ? Lang.tr("HERE") : Front.name(f.place);
         boolean old = f.on && f.old(m), failed = f.gaveUp(m), on = f.on && !failed;
         waits = Front.file(m).exists() && !done.endsWith(" " + f.id);
-        String[][] rows = {{"Front screen", on ? "On" : "Off"}, {"Messages", ""}, {"Music", new String[]{"Keys: songs", "Keys: volume", "Hidden"}[f.music]},
+        String[][] rows = {{"Front screen", on ? "On" : "Off"}, {"Theme", Front.THEME_NAMES[f.theme]}, {"Messages", ""},
+          {"Music", new String[]{"Keys: songs", "Keys: volume", "Hidden"}[f.music]},
           {"Weather", city.isEmpty() ? "Off" : Front.label(f.place)}, {"Signal, Wi-Fi", f.plain ? "Hidden" : "Shown"}};
         for (int i = 0; i < rows.length; i++)
-          if (i == NEWS) leads(c, i, 42 + i * 44, 44, rows[i][0], () -> m.messages());
-          else option(c, i, 42 + i * 44, 44, rows[i][0], rows[i][1]);
+          if (i == NEWS) leads(c, i, 42 + i * 38, 38, rows[i][0], () -> m.messages());
+          else option(c, i, 42 + i * 38, 38, rows[i][0], rows[i][1]);
+        String[] themeWords = m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
+          : f.theme == 1 ? new String[]{"Clean: crisp sans-serif", "letters and smooth vector", "icons."}
+          : f.theme == 2 ? new String[]{"Terminal: retro Commodore", "phosphor CRT look with", "scanlines."}
+          : f.theme == 3 ? new String[]{"Digital: seven-segment", "watch and LED display", "look."}
+          : f.theme == 4 ? new String[]{"C64: classic Commodore 64", "blue BASIC screen and", "disk directory look."}
+          : new String[]{"Dots: the original retro", "dot-matrix look."};
         String[][] words = {
           old ? new String[]{"Update Sailfish OS first:", "Settings, System, Sailfish", "OS updates. Yours is too old", "to show this. Then turn it", "on here again."}
             : failed ? new String[]{"It turned itself off: the", "phone's home screen had", "trouble with it. Turn it on", "to try once more."}
             : on ? new String[]{"Clock, messages, calls,", "alarm, music and charging", "are all on. Weather needs", "a city. Help shows them", "all, and what the keys do."}
-            : new String[]{"Clock, messages, calls,", "alarm, music, weather and", "charging in retro dots.", "Off: the phone's own screen.", "Help shows how it works."},
+            : new String[]{"Clock, messages, calls,", "alarm, music, weather and", "charging on the outer screen.", "Off: the phone's own screen.", "Help shows how it works."},
+          themeWords,
           {"Which apps show, names,", "the text of messages, and", "if a new one lights up.", "OK: choose."},
           m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
             : f.music == 2 ? new String[]{"Hidden: no page for music.", "The volume keys turn the", "pages, as always."}
@@ -1051,9 +1084,9 @@ public class Main extends Activity {
           m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
             : new String[]{"Shown: the mobile signal,", "LTE or 3G, and Wi-Fi above", "the clock.", "Hidden: only the date, time", "and battery."}};
         String clock = f.plain ? "plain" : "clock";
-        String[] pictures = {clock, message(f), new String[]{"music", "volume", clock}[f.music], "weather", clock};
+        String[] pictures = {clock, clock, message(f), new String[]{"music", "volume", clock}[f.music], "weather", clock};
         int at = Math.min(m.sel, SIGNAL);
-        preview(c, 274, pictures[at], at == WEATHER ? city : "", on && (at != WEATHER || !city.isEmpty()));
+        preview(c, 274, pictures[at], at == WEATHER ? city : "", (on || at == THEME) && (at != WEATHER || !city.isEmpty()));
         words(c, TEXT, 289, 16, 21, 198, H - 44, words[at]);
       } else if (m.screen == MESSAGES) {
         title = "Messages";

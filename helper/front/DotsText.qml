@@ -13,6 +13,7 @@ Item {
     property double when: 0
     property string app
     property string tint: D.WHITE
+    property int theme: 0
     readonly property string age: { time; lit; return D.ago(when, Date.now()) }
 
     onTimeChanged: board.requestPaint()
@@ -21,6 +22,7 @@ Item {
     onAppChanged: board.requestPaint()
     onTintChanged: board.requestPaint()
     onAgeChanged: board.requestPaint()
+    onThemeChanged: board.requestPaint()
 
     Canvas {
         id: board
