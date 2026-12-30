@@ -11,8 +11,8 @@ import org.json.*;
  * choices to the phone's home screen and says in events/front what it has done.
  */
 class Front {
-  /** plain: the clock without the mobile signal and Wi-Fi. mine: only apps with lights on. text: what a message says shows too. dark: a new message does not light the closed phone. */
-  boolean on, plain, mine, hidden, dark;
+  /** plain: the clock without the mobile signal and Wi-Fi. mine: only apps with lights on. text: what a message says shows too. dark: a new message does not light the closed phone. enter: opened while a message shows, the phone goes to it. */
+  boolean on, plain, mine, hidden, dark, enter;
   /** The text of messages: at once, after volume up, or never. */
   static final String[] TEXT = {"shown", "key", "hidden"};
   int text = 2;
@@ -40,6 +40,7 @@ class Front {
           case "names": f.hidden = v.equals("hidden"); break;
           case "text": { int i = Arrays.asList(TEXT).indexOf(v); f.text = i < 0 ? 2 : i; break; }
           case "message": f.dark = v.equals("dark"); break;
+          case "open": f.enter = v.equals("message"); break;
           case "music": f.music = Math.max(0, Arrays.asList(MUSIC).indexOf(v)); break;
           case "language": f.language = v; break;
           case "quiet": f.quiet = v; break;
@@ -67,10 +68,12 @@ class Front {
     File f = new File(c.getFilesDir(), "front.new");
     try (FileWriter w = new FileWriter(f)) {
       w.write("id=" + id + "\nview=" + (on ? "on" : "off") + "\nsignal=" + (plain ? "hidden" : "shown") + "\napps=" + apps + "\nnames=" + (hidden ? "hidden" : "shown")
-        + "\ntext=" + TEXT[text] + "\nmessage=" + (dark ? "dark" : "lights") + "\nmusic=" + MUSIC[music] + "\nlanguage=" + language + "\nquiet=" + quiet + "\nexcept=" + except + "\nplace=" + place + "\ncity=" + city
+        + "\ntext=" + TEXT[text] + "\nmessage=" + (dark ? "dark" : "lights") + "\nopen=" + (enter ? "message" : "usual") + "\nmusic=" + MUSIC[music] + "\nlanguage=" + language + "\nquiet=" + quiet + "\nexcept=" + except + "\nplace=" + place + "\ncity=" + city
         + "\nplaces=" + String.join(";", places) + "\nwhere=" + String.join(";", where.subList(0, places.size())) + "\n");
     } catch (IOException e) { return false; }
-    return f.renameTo(file(c));
+    if (!f.renameTo(file(c))) return false;
+    Listener.again();
+    return true;
   }
 
   void choose(String p) { place = city = p; }

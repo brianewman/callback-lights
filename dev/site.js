@@ -67,14 +67,16 @@ const inline = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g,
 const PARTS = ['New', 'Fixed', 'Changed'];
 const month = 'January February March April May June July August September October November December'.split(' ');
 const repo = 'https://github.com/hozemigel/callback-lights';
+const news = []; // for the app: a line for each version, with a ! where a serious fault is gone (<!-- serious --> under its heading)
 const articles = entries.map((entry, n) => {
   const lines = entry.trim().split('\n'), head = /^(\S+) \((\d{4})-(\d\d)-(\d\d)\): (.+)$/.exec(lines.shift());
   if (!head) throw new Error('CHANGELOG.md, heading not understood: ## ' + entry.split('\n')[0]);
   const [, v, year, m, day, title] = head;
+  news.push(v + (lines.includes('<!-- serious -->') ? '!' : '') + ' ' + title);
   let html = '', list = false;
   const close = () => { if (list) html += '      </ul>\n'; list = false; };
   for (const line of lines) {
-    if (!line.trim()) continue;
+    if (!line.trim() || line === '<!-- serious -->') continue;
     if (line.startsWith('### ')) {
       close();
       const word = line.slice(4).trim();
@@ -98,6 +100,8 @@ const articles = entries.map((entry, n) => {
 ${html}    </div>
   </article>`;
 });
+
+fs.writeFileSync(path.join(docs, 'news.txt'), news.join('\n') + '\n');
 
 const index = path.join(docs, 'index.html'), link = /(<span id="latest">)[^<]*(<\/span>)/;
 let page = fs.readFileSync(index, 'utf8');

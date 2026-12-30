@@ -4,6 +4,16 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.3 (2026-12-30): Every message on the front screen
+
+### New
+- **Every message, not just the last one**: when several messages of one chat are waiting, the front screen now shows them one under the other, in the order they came, each with a small blue mark. If they do not all fit, volume up goes on to the next ones, on up to three pages. When you have read them and another one comes, the page opens at the new one. In a group it says who wrote which. For this Lights reads the messages that wait, only while **Message text** is on; they are kept in memory only and not sent anywhere.
+- **Open phone, To message**: open the phone while a message is on the front screen and you are in that chat at once. Off until you turn it on under **Front screen**, **Messages**, **Open phone**. Thanks to brianewman.
+- **A notice about new versions**: Lights asks you once whether it should tell you when a new version is out. The notice is silent, turns on no lights and says what is new. You can turn it on or off under **Updates**.
+
+### Fixed
+- After a restart the front screen was in English again, although another language was chosen. Thanks to 72ka.
+
 ## 2.2.2 (2026-12-29): Message text only when you ask for it
 
 ### New
@@ -16,6 +26,7 @@ To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it c
 - With **Names** hidden, **Message text** says Hidden too, as the text does not show then. Your choice comes back with the names.
 
 ## 2.2.1 (2026-12-29): Long links no longer freeze the screen
+<!-- serious -->
 
 ### Fixed
 - **Message text could freeze the phone's screen**: a message with a very long link, or with many emojis in a row, could leave the home screen black for several minutes. Such messages now show at once. It could only happen with **Message text** set to shown.

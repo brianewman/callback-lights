@@ -12,10 +12,9 @@ import java.io.File;
 import java.util.*;
 
 public class Main extends Activity {
-  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5, MENU = 6, BATTERY = 7, TWEAKS = 8, UPDATES = 9, FRONT = 10, CITY = 11, GUIDE = 12, CITIES = 13, BALANCE = 14, LANGUAGE = 15, EXCEPT = 16, EXCEPT_ADD = 17, MESSAGES = 18;
+  static final int HOME = 0, EDIT = 1, QUIET = 2, ADD = 3, PEOPLE = 4, HELPER = 5, MENU = 6, BATTERY = 7, TWEAKS = 8, UPDATES = 9, FRONT = 10, CITY = 11, GUIDE = 12, CITIES = 13, BALANCE = 14, LANGUAGE = 15, EXCEPT = 16, EXCEPT_ADD = 17, MESSAGES = 18, ASK = 19;
   static final String ADD_ROW = "+", HELPER_ROW = "!";
-  static final String LATEST = "https://github.com/hozemigel/callback-lights/releases/latest";
-  static final String HELPER_URL = LATEST + "/download/lights-helper.rpm", APP_URL = LATEST + "/download/lights.apk";
+  static final String LATEST = Updates.LATEST, HELPER_URL = LATEST + "/download/lights-helper.rpm", APP_URL = LATEST + "/download/lights.apk";
   static final int WHITE = 0xffffffff, GREY = 0xffbababa, TEAL = 0xff8fcdd2, UNLIT = 0xff343a3d, FIXED = 0xff8a9296;
   static final int[] COLORS = {0xffc4605a, 0xffcb8850, 0xffcdb260, 0xff68a874, 0xff5a98bb};
   final List<String> languages = new ArrayList<>(); // to choose from, their codes
@@ -46,6 +45,21 @@ public class Main extends Activity {
     view.setDefaultFocusHighlightEnabled(false);
     setContentView(view);
     view.requestFocus();
+    starting = true;
+    came(getIntent());
+  }
+
+  /** Just started: the only moment to ask something. */
+  boolean starting;
+
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); came(i); }
+
+  /** From the notice about a new version: straight to it. */
+  void came(Intent i) {
+    if (!"updates".equals(i.getStringExtra("page"))) return;
+    i.removeExtra("page");
+    Player.stop("test");
+    screen = UPDATES; sel = downloads().isEmpty() ? 0 : 2; view.invalidate();
   }
 
   @Override protected void onResume() {
@@ -59,51 +73,60 @@ public class Main extends Activity {
     Events.dir(this).mkdirs();
     // Without that access nobody may be reading the numbers of callers: they do not stay behind.
     if (!allowed) for (String n : new String[]{"caller", "sender"}) new File(Events.dir(this), n).delete();
+    // Once, and not at the very first start: then there is enough to do. Without that access it could not look while closed.
+    if (starting && screen == MENU && allowed && !Updates.up(this).contains("notice")) screen = ASK;
+    starting = false;
+    Updates.tidy(this);
     check(false);
     view.invalidate();
   }
 
-  // ---- updates: off unless chosen, and then only a look at GitHub when Lights is opened ----
+  // ---- updates: off unless chosen, see Updates ----
 
-  SharedPreferences up() { return getSharedPreferences("updates", MODE_PRIVATE); }
-  boolean updates() { return up().getBoolean("on", false); }
-  volatile boolean checking;
-  long checkStart;
+  boolean updates() { return Updates.on(this); }
   /** Checking shows for at least a moment, or "Up to date" would just flash up. */
-  boolean busy() { return checking || SystemClock.uptimeMillis() - checkStart < 1200; }
+  boolean busy() { return Updates.checking || SystemClock.uptimeMillis() - Updates.checkStart < 1200; }
 
-  void setUpdates(boolean on) { up().edit().putBoolean("on", on).apply(); if (on) check(true); view.invalidate(); }
-
-  /** Asks GitHub which release is the newest, at most once a day unless asked now. Nothing else is sent. */
-  void check(boolean now) {
-    if (!updates() || checking) return;
-    if (!now && System.currentTimeMillis() - up().getLong("checked", 0) < 24 * 3600 * 1000L) return;
-    checking = true; checkStart = SystemClock.uptimeMillis();
-    new Thread(() -> {
-      String v = null;
-      try {
-        // The latest release sends the browser on to its tag, such as .../tag/v1.9.3: that is all we need.
-        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(LATEST).openConnection();
-        c.setInstanceFollowRedirects(false); c.setRequestMethod("HEAD"); c.setConnectTimeout(15000); c.setReadTimeout(15000);
-        String to = c.getHeaderField("Location");
-        c.disconnect();
-        if (to != null && to.matches(".*/tag/v?[0-9]+(\\.[0-9]+)*")) v = to.substring(to.lastIndexOf('/') + 1).replaceFirst("^v", "");
-      } catch (Exception e) { }
-      SharedPreferences.Editor e = up().edit().putBoolean("failed", v == null);
-      if (v != null) e.putString("latest", v).putLong("checked", System.currentTimeMillis());
-      e.apply();
-      checking = false;
-      view.postInvalidate();
-    }).start();
+  /** Turned on for the first time, the notice comes along. */
+  void setUpdates(boolean on) {
+    Updates.up(this).edit().putBoolean("on", on).apply();
+    if (on) { if (!Updates.up(this).contains("notice")) setNotice(true); check(true); } else Updates.tidy(this);
     view.invalidate();
   }
 
-  String latest() { return up().getString("latest", ""); }
+  /** Android did not allow it: the page says where to change that. */
+  boolean refused;
+  void setNotice(boolean on) {
+    refused = false;
+    Updates.up(this).edit().putBoolean("notice", on).apply();
+    if (!on) Updates.tidy(this);
+    else if (!getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()) {
+      if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2); else refused = true;
+    }
+    view.invalidate();
+  }
+
+  /** The answer to the one question. No leaves everything as it was. */
+  void answer(boolean yes) {
+    screen = MENU; sel = 0;
+    if (yes) { Updates.up(this).edit().putBoolean("on", true).apply(); setNotice(true); check(true); }
+    else setNotice(false);
+    view.invalidate();
+  }
+
+  /** At most once a day unless asked now. */
+  void check(boolean now) {
+    if (!now && !Updates.past(this, "checked", Updates.DAY)) return;
+    Updates.check(this, view::postInvalidate);
+    view.invalidate();
+  }
+
+  String latest() { return Updates.latest(this); }
   /** The helper's version; helpers before 1.9.3 only said "1". */
   String helperVersion() { return Events.read(new File(Events.dir(this), "helper")); }
   /** The helper is from before this app: someone updated only the app. Known without internet. */
   boolean helperBehind() { return Events.helper(this) && newer(version(), helperVersion()); }
-  boolean appOld() { return updates() && newer(latest(), version()); }
+  boolean appOld() { return Updates.old(this); }
   boolean helperOld() { return updates() && Events.helper(this) && newer(latest(), helperVersion()); }
 
   /** What can be downloaded on the Updates page: name, link, what it says under it.
@@ -132,7 +155,7 @@ public class Main extends Activity {
     if (busy()) return "Checking...";
     List<String[]> d = downloads();
     if (!d.isEmpty()) return d.get(0)[0];
-    if (latest().isEmpty()) return up().getBoolean("failed", false) ? "Could not check" : "On";
+    if (latest().isEmpty()) return Updates.up(this).getBoolean("failed", false) ? "Could not check" : "On";
     return "Up to date";
   }
 
@@ -258,7 +281,8 @@ public class Main extends Activity {
       if (i == 0) front.mine = !front.mine;
       else if (i == 1) front.hidden = !front.hidden;
       else if (i == 2) { if (front.hidden) return; front.text = (front.text + d + 3) % 3; }      // without names no text: the choice waits until they are back
-      else front.dark = !front.dark;
+      else if (i == 3) front.dark = !front.dark;
+      else front.enter = !front.enter;
       keep();
       return;
     }
@@ -387,7 +411,7 @@ public class Main extends Activity {
   /** Battery temperature in °C, or -99 when the phone does not say. */
   int temperature() { try { return Math.round(Integer.parseInt(Events.read(new File(BAT, "temp"))) / 10f); } catch (NumberFormatException e) { return -99; } }
 
-  String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException e) { return ""; } }
+  String version() { return Updates.version(this); }
 
   static String duration(int s) { int h = s / 3600, m = s / 60 % 60; return h > 0 ? h + " h " + m + " min" : m + " min"; }
 
@@ -434,7 +458,7 @@ public class Main extends Activity {
 
   // ---- what the keys do ----
 
-  int count() { return screen == MENU ? ROWS.length : screen == FRONT ? (frontReady() ? SIGNAL + 1 : 1) : screen == MESSAGES ? 4 : screen == CITY ? found.size() : screen == CITIES ? Math.min(Front.MOST, front.places.size() + 1) : screen == GUIDE ? PAGES.length - 2 : screen == UPDATES ? 1 + (busy() ? 0 : downloads().size()) : screen == BATTERY ? 1 : screen == BALANCE ? 5 : screen == LANGUAGE ? languages.size() : screen == TWEAKS ? (Events.helper(this) ? 6 : 2) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? (quiet() ? 4 : 1) : screen == EXCEPT ? excepted.size() + 1 : screen == EXCEPT_ADD ? rest.size() : removeRow() + (moves() ? 2 : 1); }
+  int count() { return screen == MENU ? ROWS.length : screen == FRONT ? (frontReady() ? SIGNAL + 1 : 1) : screen == MESSAGES ? 5 : screen == CITY ? found.size() : screen == CITIES ? Math.min(Front.MOST, front.places.size() + 1) : screen == GUIDE ? PAGES.length - 2 : screen == ASK ? 1 : screen == UPDATES ? (updates() ? 2 + (busy() ? 0 : downloads().size()) : 1) : screen == BATTERY ? 1 : screen == BALANCE ? 5 : screen == LANGUAGE ? languages.size() : screen == TWEAKS ? (Events.helper(this) ? 6 : 2) : screen == HOME ? apps.size() : screen == ADD ? more.size() : screen == PEOPLE ? chats.size() : screen == QUIET ? (quiet() ? 4 : 1) : screen == EXCEPT ? excepted.size() + 1 : screen == EXCEPT_ADD ? rest.size() : removeRow() + (moves() ? 2 : 1); }
 
   /** On the page of an app, calls or SMS, row 6 leads to its people. */
   boolean hasPeople() { String k = apps.get(app)[0]; return !Rule.isPerson(k) && (!k.startsWith("@") || k.equals(Events.CALL) || k.equals(Events.MISSED) || k.equals(Events.SMS)); }
@@ -496,7 +520,10 @@ public class Main extends Activity {
     people();
   }
 
-  @Override public void onRequestPermissionsResult(int code, String[] what, int[] said) { if (screen == PEOPLE) people(); }
+  @Override public void onRequestPermissionsResult(int code, String[] what, int[] said) {
+    if (code == 1 && screen == PEOPLE) people();
+    if (code == 2) { refused = said.length > 0 && said[0] != PackageManager.PERMISSION_GRANTED; view.invalidate(); }
+  }
 
   /** A person starts with the lights of the app, ready to be changed. */
   void addPerson(int i) {
@@ -585,6 +612,7 @@ public class Main extends Activity {
   void speak(int i) { sel = i; Lang.choose(this, languages.get(i)); view.invalidate(); }
 
   void back() {
+    if (screen == ASK) { answer(false); return; }
     if (screen == LANGUAGE) { screen = MENU; sel = 0; view.invalidate(); return; }
     if (screen == BALANCE) { Player.stop("test"); screen = TWEAKS; sel = balanceRow(); view.invalidate(); return; }
     Player.stop("test");
@@ -604,6 +632,7 @@ public class Main extends Activity {
   }
 
   void action() {
+    if (screen == ASK) { answer(true); return; }
     if (screen == BALANCE) { Rule.setBalance(this, Rule.BALANCE); compare(); return; }
     if (screen == MENU) { language(); return; }
     if (screen == FRONT) { guide(); return; }
@@ -620,6 +649,7 @@ public class Main extends Activity {
 
   void ok() {
     if (locked()) startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+    else if (screen == ASK) answer(true);
     else if (screen == MENU) openMenu(sel);
     else if (screen == LANGUAGE) speak(sel);
     else if (screen == FRONT) { if (!frontReady()) helperPage(FRONT); else if (sel == WEATHER) cities(); else tune(sel, 1); }
@@ -629,7 +659,7 @@ public class Main extends Activity {
     else if (screen == GUIDE) return;
     else if (screen == BATTERY) { if (!Events.helper(this)) helperPage(BATTERY); }
     else if (screen == TWEAKS) tweak(1);
-    else if (screen == UPDATES) { if (sel == 0) setUpdates(!updates()); else get(sel - 1); }
+    else if (screen == UPDATES) { if (sel < 2) turn(); else get(sel - 2); }
     else if (screen == HOME) open(sel);
     else if (screen == HELPER) { if (Events.helper(this) && !helperBehind()) home(Events.ROWS[0][0]); else download(); }
     else if (screen == ADD) add(sel);
@@ -646,6 +676,9 @@ public class Main extends Activity {
   /** Download was pressed: from then on the page says where the file is. */
   boolean fetched;
   void download() { fetched = true; open(HELPER_URL); }
+
+  /** The first two rows of the Updates page. */
+  void turn() { if (sel == 0) setUpdates(!updates()); else setNotice(!Updates.notice(this)); }
 
   void get(int i) { List<String[]> d = downloads(); if (i < d.size()) open(d.get(i)[1]); }
 
@@ -674,7 +707,8 @@ public class Main extends Activity {
     if (screen == FRONT) { if (frontReady()) tune(sel, d); return; }
     if (screen == MESSAGES) { tune(sel, d); return; }
     if (screen == BATTERY || screen == CITY || screen == CITIES || screen == GUIDE || screen == EXCEPT || screen == EXCEPT_ADD || screen == QUIET && sel == 3) return;
-    if (screen == UPDATES) { if (sel == 0) setUpdates(!updates()); return; }
+    if (screen == ASK) return;
+    if (screen == UPDATES) { if (sel < 2) turn(); return; }
     if (screen == MENU || screen == LANGUAGE || screen == HELPER || screen == HOME || screen == ADD || screen == EDIT && field(sel) >= 6 && field(sel) != MOVE) return;
     if (screen == QUIET) {
       SharedPreferences p = Rule.prefs(this);
@@ -863,6 +897,22 @@ public class Main extends Activity {
       return out;
     }
 
+    /** What the versions since this one brought, newest first, as far as there is room. */
+    void news(Canvas c, float y) {
+      text(c, Lang.tr("Then tap the file to install it."), 16, y + 22, 15, GREY, Paint.Align.LEFT, 290);
+      List<String[]> all = Updates.news(m, m.version());
+      if (all.isEmpty()) return;
+      y += 34; p.setColor(0xff3a3a3a); c.drawRect(16, y, 304, y + 1, p); y += 22;
+      for (int i = 0; i < all.size(); i++) {
+        List<String> lines = wrap(Arrays.asList(all.get(i)[2]), 15, 234);
+        boolean last = i == all.size() - 1;
+        if (y + (lines.size() - 1 + (last ? 0 : 1)) * 19 > H - 50) { text(c, Lang.tr("and {0} more", all.size() - i), 70, y, 15, GREY, Paint.Align.LEFT, 234); return; }
+        text(c, all.get(i)[0], 16, y, 15, WHITE, Paint.Align.LEFT, 50);
+        for (String s : lines) { text(c, s, 70, y, 15, GREY, Paint.Align.LEFT, 236); y += 19; }
+        y += 4;
+      }
+    }
+
     static final String[] TWEAK = {"Keypad light", "Keys with lights", "Sound out", "IPv6 on Wi-Fi", "Blue light", "Colour balance"};
     /** Words about the chosen row, under a line and its name: else they seem to belong to the last row. */
     void about(Canvas c, float y, String name, String... lines) {
@@ -1010,7 +1060,7 @@ public class Main extends Activity {
         Front f = m.front;
         waits = Front.file(m).exists() && !Front.done(m).endsWith(" " + f.id);
         String[][] rows = {{"Apps", f.mine ? "My apps" : "All"}, {"Names", f.hidden ? "Hidden" : "Shown"}, {"Message text", f.hidden ? "Hidden" : new String[]{"Shown", "After a key", "Hidden"}[f.text]},
-          {"New message", f.dark ? "Stays dark" : "Lights up"}};
+          {"New message", f.dark ? "Stays dark" : "Lights up"}, {"Open phone", f.enter ? "To message" : "As usual"}};
         for (int i = 0; i < rows.length; i++) option(c, i, 42 + i * 44, 44, rows[i][0], rows[i][1], i != 2 || !f.hidden);
         String[][] words = {
           {"All: every app shows.", "My apps: only those with", "lights on in Notifications,", "so no news you don't need.", "Calls always show."},
@@ -1020,9 +1070,12 @@ public class Main extends Activity {
             : f.text == 0 ? new String[]{"Shown: what they wrote, as", "soon as it comes. Anyone", "near the phone can read it.", "Volume up: the rest of a", "long one."}
             : f.text == 1 ? new String[]{"First only who wrote.", "Volume up: what they", "wrote. So nobody near", "the phone reads it before", "you do."}
             : new String[]{"Hidden: only who wrote, not", "what."},
-          {"Lights up: the closed phone", "shows it for ten seconds, but", "not in quiet hours.", "Stays dark: you see it when", "you press a volume key."}};
-        String[] pictures = {f.mine ? "message" : "news", f.hidden ? "hidden" : "message", message(f), f.dark ? null : message(f)};
-        int at = Math.min(m.sel, 3);
+          {"Lights up: the closed phone", "shows it for ten seconds, but", "not in quiet hours.", "Stays dark: you see it when", "you press a volume key."},
+          m.helperBehind() ? new String[]{"This needs the newest", "helper: choose Helper in", "the menu and press Update."}
+            : f.enter ? new String[]{"To message: open the phone", "while a message shows, and", "its app opens with it. If the", "phone has a lock code, after", "the code."}
+            : new String[]{"As usual: the phone opens", "where you left it."}};
+        String[] pictures = {f.mine ? "message" : "news", f.hidden ? "hidden" : "message", message(f), f.dark ? null : message(f), message(f)};
+        int at = Math.min(m.sel, 4);
         preview(c, 274, pictures[at], "", f.on && !f.gaveUp(m));
         words(c, TEXT, 289, 16, 21, 198, H - 44, words[at]);
       } else if (m.screen == GUIDE) {
@@ -1159,27 +1212,30 @@ public class Main extends Activity {
           right.isEmpty() ? "Default evens them out, as measured." : "Default, below, brings ours back.");
       } else if (m.screen == UPDATES) {
         title = "Updates"; right = m.updates() ? "Check now" : "";
-        option(c, 0, 46, 56, "Updates", m.updates() ? "On" : "Off");
-        boolean busy = m.updates() && m.busy();
+        boolean on = m.updates(), busy = on && m.busy(), told = Updates.notice(m);
+        option(c, 0, 46, 48, "Updates", on ? "On" : "Off");
+        if (on) option(c, 1, 94, 48, "Notice", told ? "On" : "Off");
         List<String[]> dl = busy ? new ArrayList<>() : m.downloads();
-        float y = 102;
-        for (int i = 0; i < dl.size(); i++, y += 56) {
+        if (!dl.isEmpty()) Updates.seen(m);
+        float y = on ? 142 : 94;
+        for (int i = 0; i < dl.size(); i++, y += 52) {
           int at = i;
-          row(c, i + 1, y, dl.get(i)[0], dl.get(i)[2], 270);
-          tap(0, y, 320, y + 56, () -> m.get(at));
+          row(c, i + 2, y, dl.get(i)[0], dl.get(i)[2], 270);
+          tap(0, y, 320, y + 52, () -> m.get(at));
         }
-        List<String> lines = new ArrayList<>();
-        if (m.updates()) {
-          if (busy) {
-            turns = true;
-            text(c, Lang.tr("Checking..."), 16, y + 34, 17, GREY, Paint.Align.LEFT, 250);
-          } else if (!dl.isEmpty()) lines.add("Then tap the file to install it.");
-          else if (!m.latest().isEmpty()) lines.add("Up to date.");
-          else if (m.up().getBoolean("failed", false)) lines.add("Could not check. Is there internet?");
-          lines.add("");
-        }
-        if (dl.isEmpty()) lines.addAll(Arrays.asList("Off: Lights does not look for them.", "", "On: once a day, when you open Lights,", "it asks GitHub for the newest version.", "Nothing about you is sent."));
-        note(c, y + 34, lines.toArray(new String[0]));
+        if (busy) { turns = true; text(c, Lang.tr("Checking..."), 16, y + 34, 17, GREY, Paint.Align.LEFT, 250); }
+        else if (m.sel == 1 && on) note(c, y + 34, m.refused && !told ? new String[]{"Android does not let Lights show it.", "Allow notifications for Lights in", "Android settings."}
+          : !m.allowed ? new String[]{"For this Lights needs notification", "access: open Notifications in the", "menu."}
+          : new String[]{"Tells you what is new, also when Lights", "is closed. No light and no sound.", "", "Once a week at most, sooner only if", "something serious is fixed."});
+        else if (!dl.isEmpty()) news(c, y);
+        else note(c, y + 34, !on ? new String[]{"Off: Lights does not look for them.", "", "On: once a day it asks GitHub for the", "newest version. Nothing about you is", "sent."}
+          : new String[]{!m.latest().isEmpty() ? "Up to date." : Updates.up(m).getBoolean("failed", false) ? "Could not check. Is there internet?" : "", "",
+            told ? "Once a day Lights asks GitHub for the" : "Once a day, when you open Lights, it", told ? "newest version. Nothing about you is" : "asks GitHub for the newest version.", told ? "sent." : "Nothing about you is sent."});
+      } else if (m.screen == ASK) {
+        title = "New versions"; left = "No"; right = "Yes";
+        float y = 92;
+        for (String l : wrap(Arrays.asList(Lang.tr("Shall Lights tell you when a new version is out?")), 22, 280)) { text(c, l, 16, y, 22, WHITE, Paint.Align.LEFT, 290); y += 29; }
+        note(c, y + 18, "A short notice with what is new. No", "light and no sound.", "", "For this it asks GitHub once a day.", "Nothing about you is sent.", "", "You can turn it off at any time under", "Updates.");
       } else if (m.locked()) {
         note(c, 80, "To light up when a message comes,", "Lights has to see notifications.", "", "Press OK and turn on Lights", "in the list.");
         tap(0, 46, 320, H - 44, m::ok);

@@ -1,0 +1,30 @@
+2.3 Every message on the front screen
+2.2.2 Message text only when you ask for it
+2.2.1! Long links no longer freeze the screen
+2.2 Read your messages with the phone closed
+2.1.1 Volume keys that do what you see
+2.1 Colour balance, and weather where you are
+2.0.10 Music your way, and unread lights come back
+2.0.9 The lights keep moving
+2.0.8 Keypad light Off stays off
+2.0.7 The keypad light can be dimmed
+2.0.6 The next alarm before the weather
+2.0.5 Signal and Wi-Fi can be hidden
+2.0.4 Signal and Wi-Fi on the clock
+2.0.3 Weather for up to three cities
+2.0.2 The front screen no longer freezes
+2.0.1 Sees the helper right away
+2.0 A front screen in retro dots
+1.9.8 Battery numbers that add up
+1.9.7 A clearer Battery table
+1.9.6 Sound out and the blue light
+1.9.5 Check now shows that it works
+1.9.4 One file updates both
+1.9.3 Updates
+1.9.2 Battery and Tweaks
+1.9.1 Important fix for the 1.9 helper
+1.9 Battery setting, withdrawn
+1.8.1 Same app, same build every time
+1.8 Install the helper from the app
+1.7 People can have their own lights
+1.6 First public release

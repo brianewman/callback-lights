@@ -713,10 +713,41 @@ function textLines(name, body, app) {
     var s = latin(String(name).slice(0, NAME)).trim(), m = s.match(/^(.+?)\s*:\s+(.+)$/), group = m ? m[1] : "", who = m ? m[2] : s
     if (!m && app && !sign(app) && s.indexOf(latin(app)) < 0) group = latin(app)
     if (!word(who).width) who = latin(tr("New message"))
-    var text = said(body), faces = /[\uE000-\uE0FF]/.test(text)                     // these are higher than letters
-    var beside = !group && word(who).width <= 46, room = (beside ? 6 : 5) - (faces ? 1 : 0), all = wrap(text, 62), most = room * 3
+    var list = typeof body === "string" ? [] : body || []                           // several, the oldest first
+    var text = said(list.length ? list[list.length - 1] : body), faces = /[\uE000-\uE0FF]/.test(list.length > 1 ? said(list.join(" ")) : text)     // these are higher than letters
+    var beside = !group && word(who).width <= 46, room = (beside ? 6 : 5) - (faces ? 1 : 0), most = room * 3
+    var row = list.length > 1 ? inRow(list, room) : null
+    if (row && row.many) return { head: beside ? who : group ? cut(group, 46) : "", who: beside ? "" : person(who), room: room, lines: row.lines, first: row.first, at: row.at, step: faces ? 19 : 17, big: null, parts: row.parts }
+    var all = wrap(text, 62)
     if (all.length > most) { all = all.slice(0, most); all[most - 1] = cut(all[most - 1] + " ....", 62).replace(/[ .]*$/, "..") }
     return { head: beside ? who : group ? cut(group, 46) : "", who: beside ? "" : person(who), room: room, lines: all, step: faces ? 19 : 17, big: bigLines(text, beside), parts: Math.max(1, Math.ceil(all.length / room)) }
+}
+// Several messages of one person, one under the other as they came, each with a small blue sign where it begins. If they do not all fit, they go on over
+// the next pages, as they came. at: on which page each begins
+function inRow(list, room) {
+    var rows = [], sum = 0, most = room * 3, i, r
+    for (i = list.length - 1; i >= 0 && sum < most; i--) { rows.unshift(wrap(said(list[i]), 58)); sum += rows[0].length }
+    function place(whole) {                                                         // whole: none that fits on one page is parted
+        var o = { lines: [], first: [], at: [], many: 0 }
+        rows.forEach(function(l) {
+            var used = o.lines.length % room
+            if (whole && used && l.length <= room && used + l.length > room) for (; used < room; used++) o.lines.push("")
+            o.at.push(Math.floor(o.lines.length / room))
+            if (l.length) { o.first.push(o.lines.length); o.many++ }
+            o.lines = o.lines.concat(l)
+        })
+        o.parts = Math.max(1, Math.ceil(o.lines.length / room))
+        return o
+    }
+    r = place(true)
+    if (r.parts > 3) r = place(false)
+    while (r.parts > 3) {                                                           // three pages at most, as for one: the oldest gives way
+        var l = rows[0], stay = l.length - (r.lines.length - most)
+        if (stay > 0) { rows[0] = l.slice(0, stay); rows[0][stay - 1] = cut(l[stay - 1] + " ....", 58).replace(/[ .]*$/, "..") } else rows.shift()
+        r = place(false)
+    }
+    for (i = list.length - rows.length; i > 0; i--) r.at.unshift(0)
+    return { lines: r.lines, first: r.first, at: r.at.map(function(n) { return Math.min(n, r.parts - 1) }), parts: r.parts, many: r.many > 1 }
 }
 // { lines, faces }: up to two lines of words, then up to three emojis; or up to six emojis alone
 function bigLines(s, beside) {
@@ -771,7 +802,11 @@ function textPage(ctx, time, l, part, age, tint, app) {
     } else if (l.lines.length === 1) {
         var one = word(l.lines[0])
         fineOn(ctx, one, Math.floor((64 - one.width) / 2), l.who ? 95 : 87, WHITE)
-    } else for (var i = 0; i < l.room && part * l.room + i < l.lines.length; i++) fineOn(ctx, word(l.lines[part * l.room + i]), 1, (l.who ? 63 : 46) + i * l.step, WHITE)
+    } else for (var i = 0; i < l.room && part * l.room + i < l.lines.length; i++) {
+        var top = (l.who ? 63 : 46) + i * l.step
+        if (l.first && l.first.indexOf(part * l.room + i) >= 0) { ctx.fillStyle = BLUE; ctx.fillRect(2, top + 4, 4, 6) }        // here a message begins
+        fineOn(ctx, word(l.lines[part * l.room + i]), l.first ? 5 : 1, top, WHITE)
+    }
     var old = word(age)                                                              // in the middle, or beside 1/2
     fineOn(ctx, old, l.parts > 1 ? 1 : Math.floor((64 - old.width) / 2), 148, "#a8a8a8")
     if (l.parts > 1) { var n = word((part + 1) + "/" + l.parts); fineOn(ctx, n, 63 - n.width, 148, "#a8a8a8") }

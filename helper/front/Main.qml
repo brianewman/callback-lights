@@ -55,8 +55,25 @@ Rectangle {
         return o
     }
     property string opened: ""          // which one, and of when: something new in it is sealed again
-    readonly property var letter: page.source === "DotsText.qml" ? D.textLines(page.who || "", page.words, page.sms ? "" : page.app || "") : null
-    property int part: 0                // of a long text
+    readonly property var letter: page.source === "DotsText.qml" ? D.textLines(page.title || page.who || "", page.texts || page.words, page.sms ? "" : page.app || "") : null
+    // Its pages are read from the first message on. If only the last ones are new, from the first of those, and what was before comes after them
+    property int part: 0                // how many of them were turned
+    readonly property int starts: {
+        var l = letter, w = page.whens, n = 0, m = marks
+        if (!l || !l.at || !w) return 0
+        var k = chat(page), a = newcomer && newcomer.chat === k ? newcomer.mark : null, b = finished[k]
+        m = a && (!b || a.when > b.when) ? a : b
+        if (!m) return 0
+        for (var i = 0, same = 0; i < w.length; i++) if (w[i] < m.when || w[i] === m.when && ++same <= m.same) n = i + 1
+        return n < w.length ? l.at[n] : 0
+    }
+    readonly property int shownPart: letter ? (starts + Math.min(part, letter.parts - 1)) % letter.parts : 0
+    property var finished: ({})         // of a chat: up to where it was read, that is, all pages shown and a key pressed meanwhile
+    property var newcomer: null         // what lit the dark cover: { chat, mark: up to where it was before }
+    property int marks: 0               // one more: these two have changed
+    property bool handled: false        // a key was pressed since the cover is lit
+    function markOf(p) { var w = p.whens || [p.when], last = w[w.length - 1]; return { when: last, same: w.filter(function(x) { return x === last }).length } }
+    function finish() { if (handled && letter && !more()) { finished[chat(page)] = markOf(page); marks++ } }
     onCurrentChanged: { part = 0; opened = "" }
     property int index: 0
     // The page seen stays when another one before it comes or goes; if it goes itself, the next takes its place
@@ -87,6 +104,8 @@ Rectangle {
     onLitChanged: {
         if (!lit) {
             darkSince = Date.now()
+            finish()
+            handled = false
             if (aimAlarm) first = 0         // seen: the next lighting begins with the clock
             drop()
             if (appCall) { holdCall(); return }
@@ -96,7 +115,7 @@ Rectangle {
         }
         litSince = Date.now()
         over = false
-        if (litSince - arrived > 4000) touched = litSince
+        if (litSince - arrived > 4000) { touched = litSince; handled = true; if (litSince - darkSince >= 4000) { newcomer = null; marks++ } }
         begin()
         tries = 0
         ask()
@@ -176,6 +195,39 @@ Rectangle {
     }
     Timer { interval: 100; repeat: true; running: root.remains > 0; onTriggered: root.countDown() }
 
+    // ---------- into the message ----------
+
+    // Chosen in the app: the phone is opened while a message is on the cover, and its app opens with it, as from the
+    // phone's own list. At once, while the main screen is still coming on, so that the app is there as it lights.
+    // With a lock code only once that is typed, a minute at most.
+    ConfigurationValue { id: opens; key: "/apps/lights-cover/open"; defaultValue: "" }                                            // message, or as usual
+    property var goal: null             // the notice to open
+    property bool early: false          // its app was asked already
+    function aim() {
+        goal = null
+        if (opens.value !== "message" || busy || alarmState > 0 || remains > 0 || over || (!lit && Date.now() - darkSince > 1500)) return
+        if (!/^Dots(Message|Text)\.qml$/.test(page.source) || !page.all) return
+        var n = page.all[0].n, acts = n && n.remoteActions || []
+        for (var i = 0; i < acts.length; i++) if (acts[i].name === "default") {
+            early = !!Lipstick.compositor && !Lipstick.compositor.deviceIsLocked
+            goal = n
+            if (early) n.actionInvoked("default")
+            return
+        }
+    }
+    readonly property bool inside: !!Lipstick.compositor && Lipstick.compositor._displayOn !== false && !Lipstick.compositor.deviceIsLocked
+    Timer {                             // a moment later: the phone may be taking its lock screen away itself
+        interval: 150; running: !!root.goal && root.inside
+        onTriggered: {
+            var n = root.goal
+            root.goal = null
+            if ((!n && !root.early) || root.shut || root.busy || root.alarmState > 0) return
+            if (!root.early) n.actionInvoked("default")
+            if (Lipstick.compositor.screenIsLocked) Lipstick.compositor.unlock()       // only its picture: there is no code
+        }
+    }
+    Timer { interval: 60000; running: !!root.goal; onTriggered: root.goal = null }
+
     // ---------- a call in an app ----------
 
     // The phone knows only its own calls. One in WhatsApp and the like is a notice, there while it
@@ -226,6 +278,7 @@ Rectangle {
         reading = ""
         stay()
         touched = Date.now()
+        handled = true
         first = 0
         if (asleep) return                                          // it looked dark already: only light it
         if (alarmState === 1) snooze()
@@ -236,7 +289,7 @@ Rectangle {
         else if (way > 0 && more()) { reading = page.id + " " + page.when; hold.restart() }
         else if (way > 0 || !offer()) turn(way)
     }
-    function turn(way) { index = (Math.min(index, pages.length - 1) + way + pages.length) % pages.length }
+    function turn(way) { finish(); index = (Math.min(index, pages.length - 1) + way + pages.length) % pages.length }
     property int songWay: 0             // the key held on the music page, until it is known if long
     Timer { id: hold; interval: 500; onTriggered: { var w = root.reading ? 1 : root.songWay; root.songWay = 0; root.reading = ""; root.turn(w) } }
     // Volume up on a message with more to read: pressed, the text or its next part; held, the next page
@@ -247,7 +300,7 @@ Rectangle {
         reading = ""
         hold.stop()
         if (busy || alarmState > 0 || asking || it !== page.id + " " + page.when || !more()) return       // something else is there by now
-        if (page.sealed) opened = it; else part++
+        if (page.sealed) { opened = it; part = 0 } else part++
     }
     // While music plays each press goes here first: the volume stays as it is, until the press proves to be for it
     function sound() { if (plays && shut && !busy && volume.item) volume.item.press() }
@@ -304,10 +357,10 @@ Rectangle {
         if (way > 0) { back(); return }
         if (Date.now() - askedAt < 300) return                      // nobody has read it yet
         var all = clearing.all
-        for (var i = 0; i < all.length; i++) if (!all[i].n || words(all[i].n) !== all[i].words || stamp(all[i].n) !== all[i].when) { drop(); return }
+        for (var i = 0; i < all.length; i++) if (!all[i].n || words(all[i].n) !== all[i].words || stamp(all[i].n) !== (all[i].stamp || all[i].when)) { drop(); return }
         removing = true
         stuck.restart()
-        for (i = 0; i < all.length; i++) all[i].n.removeRequested()
+        for (i = 0; i < all.length; i++) { var k = chat(all[i]); (letters[k] || []).forEach(function(h) { pass(k, h) }); delete letters[k]; all[i].n.removeRequested() }
     }
     function words(n) { return n.body || n.previewBody || "" }
     function stamp(n) { return n.timestamp ? new Date(n.timestamp).getTime() : 0 }
@@ -585,7 +638,8 @@ Rectangle {
         onObjectRemoved: refresh.restart()
     }
     Timer { id: refresh; interval: 50; onTriggered: root.collect() }
-    Component.onCompleted: { D.setTwelve(clock.value === "12"); shownFor = show.value; started = true; here(); refresh.restart() }
+    // What was kept from before the phone was started is not announced as a change
+    Component.onCompleted: { D.setTwelve(clock.value === "12"); D.setLanguage(language.value || "en"); shownFor = show.value; started = true; here(); refresh.restart() }
 
     // An app that calls, by the form of its notice: 1 = it rings, 2 = being talked, 3 = missed (the phone's own too)
     function calling(o) {
@@ -618,6 +672,93 @@ Rectangle {
         return (" " + apps.value + " ").indexOf(" " + from(o, missed) + " ") >= 0
     }
     function from(o, missed) { return o.origin || (missed ? "@missed" : sms(o) ? "@sms" : "-") }        // as the app names them
+    // What one person, or one group, wrote since its notice came: the notice itself has only the last message in it.
+    // In memory only, for as long as the notice is there. { n: the notice, list: [{ by, words, when }], when, said, gone }
+    property var letters: ({})
+    property int wroteNo: 0
+    function parted(who) { return who.match(/^(.+?)\s*:\s+(.+)$/) || [who, who, ""] }            // "Group: person"
+    function chat(p) { return [p.app, parted(p.who)[1]].join("\u0001") }
+    function hear(chats) {
+        var now = Date.now(), k, i, j
+        for (k in letters) for (i = letters[k].length - 1; i >= 0; i--) {
+            var h = letters[k][i], here = (chats[k] || []).some(function(p) { return p.n === h.n })
+            if (here) h.gone = 0
+            else if (!h.gone) h.gone = now
+            else if (now - h.gone > 3000) { pass(k, h); letters[k].splice(i, 1) }
+        }
+        for (k in letters) if (!letters[k].length) { delete letters[k]; delete finished[k] }
+        for (k in chats) for (i = 0; i < chats[k].length; i++) {
+            var p = chats[k][i], all = letters[k] || (letters[k] = []), mine = null
+            for (j = 0; j < all.length; j++) if (all[j].n === p.n) mine = all[j]
+            for (j = 0; j < all.length && !mine; j++) if (all[j].gone && now - all[j].gone <= 3000) { mine = all[j]; mine.n = p.n; mine.gone = 0 }       // some apps take the notice away and bring it back
+            if (!mine) all.push(mine = { n: p.n, list: [], when: 0, said: 0, gone: 0, fresh: 0, sent: 0, heard: 0 })
+            var last = mine.list[mine.list.length - 1], one = { by: parted(p.who)[2], words: p.words, when: p.when, no: ++wroteNo }, same = !!last && last.words === one.words && last.by === one.by
+            if (last && p.said > 0 && p.said < mine.said) {                                        // some were read, or taken back
+                if (!same) mine.list.push(one)
+                mine.list = mine.list.slice(-p.said)
+            } else if (last && p.said > 1 && p.said === mine.said && !same) mine.list[mine.list.length - 1] = one         // the last one was changed
+            else if (!same || p.said > mine.said) mine.list.push(one)
+            mine.list = mine.list.slice(-12)
+            p.heard = mine.list[mine.list.length - 1].no
+            mine.said = p.said
+            mine.when = p.when
+        }
+    }
+    // Several that come at once the phone hands on as one, with the last text. The app sees them all in Android's notice and
+    // passes them on through the helper, in memory only (Letters.java, keys.c). Without them: what was heard here.
+    property var posted: []             // [{ app, name, list: [[when, who, text]] }]
+    property string postedAs: ""
+    property var passed: ({})           // of a chat: when the newest was sent as its notice went. The app goes on counting those, here they are done with
+    function pass(k, h) { if (h.newest) passed[k] = Math.max(passed[k] || 0, h.newest) }
+    Timer { id: recheck; interval: 400; onTriggered: root.fetch() }      // they may come a moment after the notice
+    function fetch() {
+        var x = new XMLHttpRequest()
+        x.onreadystatechange = function() {
+            if (x.readyState !== XMLHttpRequest.DONE) return
+            var s = x.responseText || ""
+            if (s === root.postedAs) return
+            root.postedAs = s
+            try { root.posted = s ? JSON.parse(s) : [] } catch (e) { root.posted = [] }
+            refresh.restart()
+        }
+        x.open("GET", "file:///run/callback-lights-tile/letters")
+        x.send()
+    }
+    function fromApp(p) {
+        var k = chat(p), name = parted(p.who)[1], list = [], since = passed[k] || 0
+        for (var i = 0; i < posted.length; i++) {
+            var c = posted[i]
+            if (c.app === p.origin && parted(c.name)[1] === name) for (var j = 0; j < c.list.length; j++) if (c.list[j][0] > since) list.push({ when: c.list[j][0], by: c.list[j][1], words: c.list[j][2], no: list.length })
+        }
+        list.sort(function(a, b) { return a.when - b.when || a.no - b.no })
+        // the one on the notice must be the last of them: else they are from before it
+        var last = list.length ? list[list.length - 1].words.replace(/\s+/g, " ").trim() : "", here = p.words.replace(/\s+/g, " ").trim()
+        return last && (here === last || last.length > 600 && here.indexOf(last) === 0 || here.length > 600 && last.indexOf(here) === 0 || here.slice(-last.length - 2) === ": " + last) ? list : null
+    }
+    // An app may post its notice once more with nothing new in it: WhatsApp does as soon as it has the picture of a GIF. That is
+    // no news: it keeps the time of the message, so that what was opened stays open
+    function keepTime(p) {
+        var h = (letters[chat(p)] || []).filter(function(x) { return x.n === p.n })[0]
+        if (!h || !p.heard) return
+        p.stamp = p.when
+        if (h.fresh && h.heard === p.heard && (p.sent ? p.sent <= h.sent || !h.sent : p.said > 1)) p.when = h.fresh; else h.fresh = p.when
+        h.heard = p.heard
+        h.sent = Math.max(h.sent, p.sent || 0)
+    }
+    // Into its page: the texts, the oldest first. In a group with who wrote each, if there are several of them
+    function tell(p) {
+        var all = p.person && p.source === "DotsMessage.qml" ? letters[chat(p)] : null, list = [], many = false
+        if (!all) return
+        var whole = telling ? fromApp(p) : null
+        if (whole) { p.sent = whole[whole.length - 1].when; list = whole; all.forEach(function(h) { h.newest = whole[whole.length - 1].when }) }
+        else for (var i = 0; i < all.length; i++) if (!all[i].gone) list = list.concat(all[i].list)
+        list.sort(function(a, b) { return a.when - b.when || a.no - b.no })
+        if (list.length) p.whens = list.map(function(m) { return m.when })
+        if (list.length < 2) return
+        for (i = 1; i < list.length; i++) if (list[i].by !== list[0].by) many = true
+        if (many) p.title = parted(p.who)[1]
+        p.texts = list.map(function(m) { return many && m.by ? m.by.split(/\s+/)[0] + ": " + m.words : m.words })
+    }
     // How many came from one person: the apps keep one notice for a chat and only change it, so each
     // change of its words counts as one more, until the notice goes away (read).
     // WhatsApp says a number itself, but of all it has unread: a notice wiped away is not read there,
@@ -667,7 +808,7 @@ Rectangle {
     Timer { id: sweep; interval: 3500; onTriggered: root.collect() }
 
     function collect() {
-        var groups = [], at = {}, rings = null
+        var groups = [], at = {}, rings = null, chats = {}
         for (var i = 0; i < notes.count; i++) {
             var o = notes.objectAt(i)
             if (!o || o.alarm || o.kind === "x-jolla.voicecall.callrecordings" || (o.who === "" && o.body === "")) continue     // not "Call recorded": that is no news
@@ -681,22 +822,33 @@ Rectangle {
                         person: missed || person(o), tint: tint(o), own: o.origin === "",
                         when: o.stamp ? new Date(o.stamp).getTime() : 0, words: o.body, said: many ? Number(many[1]) : o.items, n: o.n }
             if (at[id]) at[id].push(one); else at[id] = [one]
+            if (one.person && !missed) { var c = chat(one); if (chats[c]) chats[c].push(one); else chats[c] = [one] }
         }
+        hear(chats)
+        if (telling && Object.keys(chats).length) { fetch(); recheck.restart() } else if (posted.length) { posted = []; postedAs = "" }
         for (var g in at) {
             at[g].sort(function(a, b) { return b.when - a.when })
             at[g][0].count = count(at[g])
             at[g][0].all = at[g]
+            tell(at[g][0])
+            if (telling && at[g].length === 1) keepTime(at[g][0])
             groups.push(at[g][0])
         }
         if (nameless) { groups = byApp(groups); for (g = 0; g < groups.length; g++) at[groups[g].id] = groups[g].all }
         groups.sort(function(a, b) { return b.when - a.when })
         var newer = groups.length > 0 && (news.length === 0 || groups[0].when > news[0].when)
+        var on = lit && !over, stays = 0
+        if (newer) {
+            var c = groups[0].person ? chat(groups[0]) : "", old = c ? news.filter(function(p) { return p.person && chat(p) === c })[0] : null
+            if (on && c && letter && chat(page) === c) stays = part                     // more of what is being read: the page stays
+            if (!on) { newcomer = old && texts.value !== "key" ? { chat: c, mark: markOf(old) } : null; marks++ }
+        }
         news = groups
         forget(at)
-        if (newer) { drop(); part = 0 } else check(at)
+        if (newer) drop(); else check(at)
         if (!rings) callDone = ""
         if (JSON.stringify(rings) !== JSON.stringify(appCall)) appCall = rings
-        if (newer) { first = 0; index = music ? 1 : 0; greet() }       // something new came: show it first
+        if (newer) { first = 0; index = music ? 1 : 0; part = stays; greet() }       // something new came: show it first
     }
     // Without names: one entry for all that came in an app, and how many
     function byApp(list) {
@@ -920,7 +1072,7 @@ Rectangle {
     // phone opens the page asks to go on for a moment and leaves a black picture there.
     property bool sure: false           // lit for two seconds: show the page, whatever the lid says
     onShutChanged: {
-        if (shut) shutNow(); else { endAt = 0; remains = 0 }
+        if (shut) { goal = null; shutNow() } else { aim(); endAt = 0; remains = 0 }
         shutAt = shut ? Date.now() : 0
         if (shut) { touched = Date.now(); closed() } else first = 0      // shutting it counts as a key
         if (shut) { if (wipe.running) { wipe.stop(); shimmer.call("KeepLit", [false]) } if (over && lit) letTen(); return }
@@ -1019,7 +1171,7 @@ Rectangle {
                 Binding { target: view.item; property: "lit"; value: root.lit && view.on }
                 Binding { target: view.item; property: "signs"; value: network.item ? network.item.signs : null; when: modelData === "Dots" }
                 Binding { target: view.item; property: "letter"; value: root.letter; when: modelData === "DotsText" && !!root.letter }
-                Binding { target: view.item; property: "part"; value: root.letter ? Math.min(root.part, root.letter.parts - 1) : 0; when: modelData === "DotsText" }
+                Binding { target: view.item; property: "part"; value: root.shownPart; when: modelData === "DotsText" }
                 Binding { target: view.item; property: "song"; value: root.song; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "artist"; value: root.artist; when: modelData === "DotsMusic" }
                 Binding { target: view.item; property: "skip"; value: root.skip; when: modelData === "DotsMusic" }

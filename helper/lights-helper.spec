@@ -70,7 +70,7 @@ if [ "$1" = 0 ]; then
   systemctl stop callback-lights-dim || :
   /bin/sh /usr/libexec/callback-lights wifi on || :
   /bin/sh /usr/libexec/callback-lights sound-auto || :
-  rm -f /home/.appsupport/instance/defaultuser/data/data/app.callback.lights/files/events/helper
+  rm -f /home/.appsupport/instance/defaultuser/data/data/app.callback.lights/files/events/helper /home/.appsupport/instance/defaultuser/data/data/app.callback.lights/files/letters /run/callback-lights-tile/letters
   %patterns true
 fi
 

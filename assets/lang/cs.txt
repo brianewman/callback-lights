@@ -170,6 +170,11 @@ Which apps show, names, the text of messages, and if a new one lights up. OK: ch
 Shown: what they wrote, as soon as it comes. Anyone near the phone can read it. Volume up: the rest of a long one. = Zobrazeno: co napsali, hned jak zpráva přijde. Přečte si ji každý poblízku. Hlasitost nahoru: zbytek dlouhé zprávy.
 Names are hidden, so the text does not show either. = Jména jsou skrytá, proto se nezobrazí ani text.
 Lights up: the closed phone shows it for ten seconds, but not in quiet hours. Stays dark: you see it when you press a volume key. = Rozsvítí: zavřený telefon ji ukáže na deset sekund, ne v tichých hodinách. Nerozsvítí: uvidíte ji po stisku hlasitosti.
+Open phone = Otevření
+To message = Na zprávu
+As usual = Jako obvykle
+To message: open the phone while a message shows, and its app opens with it. If the phone has a lock code, after the code. = Na zprávu: otevřete telefon, když je na displeji zpráva, a její aplikace se s ní otevře. Pokud má telefon kód, až po zadání.
+As usual: the phone opens where you left it. = Jako obvykle: telefon se otevře tam, kde jste skončili.
 Hidden: no page for music. The volume keys turn the pages, as always. = Skryto: hudba nemá stránku. Klávesy hlasitosti listují stránkami jako vždy.
 The volume keys make it louder or quieter. Hold one: the other pages. Messages still show when they come. = Klávesy hlasitosti zesilují a zeslabují. Podržení: ostatní stránky. Nové zprávy se ukážou dál.
 Press a volume key: next song or the one before. Hold it: the other pages. = Stisk klávesy hlasitosti: další nebo předchozí skladba. Podržení: ostatní stránky.
@@ -279,7 +284,23 @@ Then tap the file to install it. = Soubor pak nainstalujete klepnutím.
 Up to date. = Máte nejnovější verzi.
 Could not check. Is there internet? = Kontrola se nezdařila. Funguje internet?
 Off: Lights does not look for them. = Vypnuto: Lights aktualizace nehledá.
-On: once a day, when you open Lights, it asks GitHub for the newest version. Nothing about you is sent. = Zapnuto: jednou denně se při otevření Lights zeptá GitHubu na nejnovější verzi. Nic o vás neposílá.
+On: once a day it asks GitHub for the newest version. Nothing about you is sent. = Zapnuto: jednou denně se zeptá GitHubu na nejnovější verzi. Nic o vás neposílá.
+Once a day Lights asks GitHub for the newest version. Nothing about you is sent. = Jednou denně se Lights zeptá GitHubu na nejnovější verzi. Nic o vás neposílá.
+Once a day, when you open Lights, it asks GitHub for the newest version. Nothing about you is sent. = Jednou denně se při otevření Lights zeptá GitHubu na nejnovější verzi. Nic o vás neposílá.
+Notice = Upozornění
+Tells you what is new, also when Lights is closed. No light and no sound. = Řekne vám, co je nového, i když je Lights zavřené. Bez světla a bez zvuku.
+Once a week at most, sooner only if something serious is fixed. = Nejvýš jednou týdně, dřív jen po opravě vážné chyby.
+Android does not let Lights show it. Allow notifications for Lights in Android settings. = Android to Lights nedovolí. Povolte oznámení pro Lights v nastavení Androidu.
+For this Lights needs notification access: open Notifications in the menu. = K tomu Lights potřebuje přístup k oznámením: v nabídce otevřete Oznámení.
+and {0} more = a další ({0})
+Press to see it in Lights = Stisknutím otevřete Lights
+New versions = Nové verze
+Yes = Ano
+No = Ne
+Shall Lights tell you when a new version is out? = Má vás Lights upozornit na novou verzi?
+A short notice with what is new. No light and no sound. = Krátké upozornění, co je nového. Bez světla a bez zvuku.
+For this it asks GitHub once a day. Nothing about you is sent. = Jednou denně se kvůli tomu zeptá GitHubu. Nic o vás neposílá.
+You can turn it off at any time under Updates. = Vypnout to můžete kdykoli v Aktualizacích.
 
 # Helper
 The helper is installed. = Pomocník je nainstalován.

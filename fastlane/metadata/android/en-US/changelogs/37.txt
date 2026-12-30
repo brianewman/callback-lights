@@ -1,0 +1,1 @@
+The front screen shows every message that waits in a chat, not just the last one. Open the phone on a message and you are in that chat (off at first). A silent notice about new versions, if you want it. The front screen keeps your language after a restart.

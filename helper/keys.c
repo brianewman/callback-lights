@@ -4,8 +4,9 @@
 // takes nothing from the service and changes nothing.
 // The page watches three files: READY is there while this runs, UP and DOWN while that key is held.
 // Built by build.sh into the rpm.
-// Started as "bell FOLDER PIPE" it does another small thing for the helper: a line goes into the pipe the
-// moment the app has saved something in its folder, so that the helper need not wait for its next look.
+// Started as "bell FOLDER PIPE TILE" it does another small thing for the helper: a line goes into the pipe the
+// moment the app has saved something in its folder, so that the helper need not wait for its next look. And it
+// hands the messages that wait from the app to the front screen, if their text is to show there, see below.
 // Started as "dim FILE" it makes the light behind the number keys weaker, see below.
 #define _GNU_SOURCE
 #include <dirent.h>
@@ -19,6 +20,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <linux/input.h>
+#include <sys/stat.h>
 #include <sys/inotify.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
@@ -56,20 +58,81 @@ static void stay(const char *dir)
     if (f >= 0) { if (write(f, s, strlen(s)) < 0) { } close(f); }    // nothing to let go of is no harm
 }
 
-static int bell(const char *dir, const char *pipe)
+// The messages go through a pipe in the app's folder into a file in TILE that only the phone's user can read: both are in
+// memory, nothing is written to the storage. The app sends all that wait each time, in one line; "[]" when none do.
+static int letters(const char *dir)
+{
+    struct stat s;
+    int d = open(dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC), f = -1;
+    if (d < 0) return -1;
+    unlinkat(d, "letters", 0);
+    if (!fstat(d, &s) && !mkfifoat(d, "letters", 0600) && (f = openat(d, "letters", O_RDWR | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC)) >= 0) {
+        struct stat p;
+        if (fstat(f, &p) || !S_ISFIFO(p.st_mode) || fchown(f, s.st_uid, s.st_gid)) { close(f); f = -1; }
+        else fcntl(f, F_SETPIPE_SZ, 1 << 18);
+    }
+    close(d);
+    return f;
+}
+
+static void hand(const char *tile, const char *line, size_t n)
+{
+    struct stat s;
+    int d = open(tile, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (d < 0) return;
+    unlinkat(d, ".letters", 0);
+    if (n <= 2) unlinkat(d, "letters", 0);
+    else {
+        int f = openat(d, ".letters", O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+        if (f >= 0) {
+            // the user's, as the file for the top menu there is
+            int ok = !fstatat(d, "keypad", &s, AT_SYMLINK_NOFOLLOW) && !fchown(f, s.st_uid, (gid_t)-1) && write(f, line, n) == (ssize_t)n;
+            close(f);
+            if (!ok || renameat(d, ".letters", d, "letters")) { unlinkat(d, ".letters", 0); unlinkat(d, "letters", 0); }
+        }
+    }
+    close(d);
+}
+
+static void collect(int f, const char *tile)
+{
+    static char text[1 << 17];
+    static size_t have;
+    static int skip;                                                    // a line longer than this: none of it
+    for (;;) {
+        ssize_t n = read(f, text + have, sizeof text - have);
+        if (n <= 0) return;
+        have += n;
+        for (char *end; (end = memchr(text, '\n', have)); ) {
+            size_t line = end - text;
+            if (!skip) hand(tile, text, line);
+            skip = 0;
+            have -= line + 1;
+            memmove(text, end + 1, have);
+        }
+        if (have == sizeof text) { have = 0; skip = 1; }
+    }
+}
+
+static int bell(const char *dir, const char *pipe, const char *at)
 {
     static const char *const saved[] = { "front", "show", "wifi-ipv6", "blue-light", "sound", "keypad-light", "keys", "trying", "battery-ask" };
     int in = inotify_init1(IN_CLOEXEC), out = open(pipe, O_RDWR | O_NONBLOCK | O_CLOEXEC);
     if (in < 0 || out < 0 || inotify_add_watch(in, dir, IN_CLOSE_WRITE | IN_MOVED_TO | IN_ONLYDIR) < 0) return 1;
-    int tile = inotify_add_watch(in, "/run/callback-lights-tile", IN_CLOSE_WRITE | IN_ONLYDIR);    // chosen in the top menu
+    int tile = inotify_add_watch(in, at, IN_CLOSE_WRITE | IN_ONLYDIR);    // chosen in the top menu
+    int post = letters(dir);
     for (;;) {
+        struct pollfd on[2] = { { in, POLLIN, 0 }, { post, POLLIN, 0 } };   // one below 0 is left out
+        if (poll(on, 2, -1) < 0) return 1;
+        if (on[1].revents) collect(post, at);
+        if (!on[0].revents) continue;
         char buf[4096] __attribute__((aligned(8)));
         int n = read(in, buf, sizeof buf), ring = 0;
         if (n <= 0) return 1;
         for (char *p = buf; p < buf + n; p += sizeof(struct inotify_event) + ((struct inotify_event *)p)->len) {
             struct inotify_event *e = (struct inotify_event *)p;
-            if (tile >= 0 && e->wd == tile) { ring |= !(e->mask & IN_IGNORED); continue; }
-            if (e->mask & IN_IGNORED) return 0;     // the folder is gone, with the app
+            if (tile >= 0 && e->wd == tile) { ring |= !(e->mask & IN_IGNORED) && !(e->len && strstr(e->name, "letters")); continue; }
+            if (e->mask & IN_IGNORED) { hand(at, "", 0); return 0; }     // the folder is gone, with the app
             if (e->len && !strcmp(e->name, "awake")) stay(dir);
             for (unsigned i = 0; e->len && i < sizeof saved / sizeof *saved; i++) ring |= !strcmp(e->name, saved[i]);
         }
@@ -352,7 +415,7 @@ static int dim(const char *file)
 
 int main(int argc, char **argv)
 {
-    if (argc == 4 && !strcmp(argv[1], "bell")) return bell(argv[2], argv[3]);
+    if (argc == 5 && !strcmp(argv[1], "bell")) return bell(argv[2], argv[3], argv[4]);
     if (argc >= 2 && !strcmp(argv[1], "dim")) return !known() ? 2 : argc == 3 ? dim(argv[2]) : 0;   // without FILE: can it be done here?
     int in = inotify_init1(IN_CLOEXEC);
     DIR *d = opendir("/dev/input");

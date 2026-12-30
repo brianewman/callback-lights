@@ -7,7 +7,7 @@ import java.util.*;
 /** The app in the language chosen in it, from assets/lang; a text that is missing there stays English. */
 class Lang {
   static String code = "en";
-  private static final Map<String, String> words = new HashMap<>();
+  private static volatile Map<String, String> words = new HashMap<>();
 
   /** en, cs and so on. */
   static String chosen(Context c) { String s = Rule.prefs(c).getString("language", ""); return s.isEmpty() ? "en" : s; }
@@ -36,14 +36,15 @@ class Lang {
   }
 
   static void load(Context c) {
-    words.clear();
+    Map<String, String> all = new HashMap<>(); // whole before it is used: the notice about a new version is written on a thread of its own
     code = chosen(c);
     try (BufferedReader b = new BufferedReader(new InputStreamReader(c.getAssets().open("lang/" + code + ".txt"), "UTF-8"))) {
       for (String l; (l = b.readLine()) != null; ) {
         int i = l.indexOf(" = ");
-        if (i > 0 && !l.startsWith("#")) words.put(l.substring(0, i).trim(), l.substring(i + 3).trim().replace("\\n", "\n"));
+        if (i > 0 && !l.startsWith("#")) all.put(l.substring(0, i).trim(), l.substring(i + 3).trim().replace("\\n", "\n"));
       }
     } catch (IOException e) { code = "en"; }
+    words = all;
   }
 
   static boolean english() { return words.isEmpty(); }
