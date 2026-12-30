@@ -4,6 +4,11 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.3.1 (2026-12-30): Straight into the chat
+
+### Fixed
+- **Open phone, To message** is quicker. The phone asked the app twice to open the chat, so the app built it twice, and the start screen was seen for a moment first. Now the app is asked once, and the main screen stays dark until the chat is there, a second at most.
+
 ## 2.3 (2026-12-30): Every message on the front screen
 
 ### New

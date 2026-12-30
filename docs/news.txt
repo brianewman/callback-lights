@@ -1,3 +1,4 @@
+2.3.1 Straight into the chat
 2.3 Every message on the front screen
 2.2.2 Message text only when you ask for it
 2.2.1! Long links no longer freeze the screen

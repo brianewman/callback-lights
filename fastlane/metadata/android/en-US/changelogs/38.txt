@@ -1,0 +1,1 @@
+With Open phone set to To message, the chat opens quicker, and the start screen is no longer seen for a moment first.

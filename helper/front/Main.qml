@@ -201,32 +201,74 @@ Rectangle {
     // phone's own list. At once, while the main screen is still coming on, so that the app is there as it lights.
     // With a lock code only once that is typed, a minute at most.
     ConfigurationValue { id: opens; key: "/apps/lights-cover/open"; defaultValue: "" }                                            // message, or as usual
+    readonly property var home: Lipstick.compositor
     property var goal: null             // the notice to open
-    property bool early: false          // its app was asked already
+    property bool entered: false        // its app was asked already
+    function unaim() { goal = null; entered = false; veiled = false }
     function aim() {
-        goal = null
+        unaim()
         if (opens.value !== "message" || busy || alarmState > 0 || remains > 0 || over || (!lit && Date.now() - darkSince > 1500)) return
         if (!/^Dots(Message|Text)\.qml$/.test(page.source) || !page.all) return
-        var n = page.all[0].n, acts = n && n.remoteActions || []
-        for (var i = 0; i < acts.length; i++) if (acts[i].name === "default") {
-            early = !!Lipstick.compositor && !Lipstick.compositor.deviceIsLocked
-            goal = n
-            if (early) n.actionInvoked("default")
-            return
-        }
+        var n = page.all[0].n
+        if (!action(n)) return
+        if (!home || home.deviceIsLocked) { goal = n; return }
+        veil(n)
+        enter(n)
+        entered = true
     }
-    readonly property bool inside: !!Lipstick.compositor && Lipstick.compositor._displayOn !== false && !Lipstick.compositor.deviceIsLocked
+    function action(n) {
+        var acts = n && n.remoteActions || []
+        for (var i = 0; i < acts.length; i++) if (acts[i].name === "default") return acts[i]
+        return null
+    }
+    // At a press the phone asks an Android app twice, by the call that the notice carries and by saying that it was
+    // pressed, and the app builds the chat twice: half a second. So only the call is made, and the notice goes after
+    // it, as with the phone.
+    DBusInterface { id: android; bus: DBus.SessionBus; service: "com.jolla.apkd"; path: "/com/jolla/apkd"; iface: "com.jolla.apkd" }
+    function enter(n) {
+        var a = action(n)
+        if (!a || !a.method || a.service !== android.service || a.path !== android.path || a.iface !== android.iface) { n.actionInvoked("default"); return }
+        android.call(a.method, a.arguments || [])
+        if (!n.hasProgress && !(n.hints && n.hints.resident)) n.removeRequested()
+    }
+    readonly property bool inside: !!home && home._displayOn !== false && !home.deviceIsLocked
     Timer {                             // a moment later: the phone may be taking its lock screen away itself
-        interval: 150; running: !!root.goal && root.inside
+        interval: 150; running: (!!root.goal || root.entered) && root.inside
         onTriggered: {
-            var n = root.goal
-            root.goal = null
-            if ((!n && !root.early) || root.shut || root.busy || root.alarmState > 0) return
-            if (!root.early) n.actionInvoked("default")
-            if (Lipstick.compositor.screenIsLocked) Lipstick.compositor.unlock()       // only its picture: there is no code
+            var n = root.goal, done = root.entered
+            root.goal = null; root.entered = false
+            if ((!n && !done) || root.shut || root.busy || root.alarmState > 0) return
+            if (n) root.enter(n)
+            if (root.home.screenIsLocked) root.home.unlock()       // only its picture: there is no code
         }
     }
-    Timer { interval: 60000; running: !!root.goal; onTriggered: root.goal = null }
+    Timer { interval: 60000; running: !!root.goal || root.entered; onTriggered: root.unaim() }
+
+    // The main screen stays black until the app is on it, a second at most: else the start screen, or the app used
+    // before, is seen for a moment first. Only as that screen comes on: what is lit already never turns black. Not
+    // if the app is in front anyway, and not over a lock code, a call or an alarm.
+    property bool veiled: false
+    property var former: null           // what was in front as the phone was opened
+    function front() { return home && home.appLayer ? home.appLayer.window : null }
+    function veil(n) {
+        var app = String(n.hints && n.hints["x-nemo-origin-package"] || ""), w = front(), s = w && w.window ? w.window.surface : null
+        if (!app || home.visible !== false || !home.peekingLayer || !home.peekingLayer.parent || (w && (!s || String(s.className).split("/")[0] === app))) return       // its windows are called app/page
+        former = w
+        sheet.parent = home.peekingLayer.parent
+        veiled = true
+    }
+    readonly property bool there: {
+        var w = veiled ? front() : null
+        return !!w && w !== former && w.mapped !== false && home.topmostWindow === w && home.appLayer.opacity === 1
+    }
+    Timer { interval: 1; running: root.there; onTriggered: root.veiled = false }
+    Timer { interval: 1000; running: root.veiled && root.home.visible; onTriggered: root.veiled = false }
+    Timer { interval: 3000; running: root.veiled; onTriggered: root.veiled = false }
+    onVeiledChanged: if (!veiled) { sheet.parent = null; former = null }
+    property Item sheet: Rectangle {    // ours, so it goes with this page. Lies over the phone's own layers only for that moment
+        z: 1; anchors.fill: parent; color: "#000000"
+        visible: root.veiled && !root.busy && root.alarmState === 0 && !root.alarmOpen && !root.home.deviceIsLocked
+    }
 
     // ---------- a call in an app ----------
 
@@ -1072,7 +1114,7 @@ Rectangle {
     // phone opens the page asks to go on for a moment and leaves a black picture there.
     property bool sure: false           // lit for two seconds: show the page, whatever the lid says
     onShutChanged: {
-        if (shut) { goal = null; shutNow() } else { aim(); endAt = 0; remains = 0 }
+        if (shut) { unaim(); shutNow() } else { aim(); endAt = 0; remains = 0 }
         shutAt = shut ? Date.now() : 0
         if (shut) { touched = Date.now(); closed() } else first = 0      // shutting it counts as a key
         if (shut) { if (wipe.running) { wipe.stop(); shimmer.call("KeepLit", [false]) } if (over && lit) letTen(); return }
