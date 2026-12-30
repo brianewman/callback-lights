@@ -1,11 +1,11 @@
 // Makes the small pictures on the Front screen page of the app, with the drawing code of the front
 // screen itself (helper/front/Draw.js):  node dev/front-preview.js
 // Also the letters for the city's name there: letters.png, one dot a pixel, 6 dots a letter,
-// and docs/front.png for the README, twice as big.
+// and docs/front.png for the README, twice as big, and docs/new-*.png for the changelog.
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(root, 'assets/front');
 const D = new Function(fs.readFileSync(path.join(root, 'helper/front/Draw.js'), 'utf8').replace('.pragma library', '') +
-  ';return { WORDS, ago, textLines, textPage, tr, news, newsLines, face, board, dotsMid, bigClock, weather, word, setLanguage, music, musicLines, alarm, clear, clearLines, dots, dot, wide, clock, glow, BIG, BOLT, YELLOW, SMALL, WHITE, BLUE }')();
+  ';return { EMOJI, WORDS, ago, textLines, textPage, tr, news, newsLines, face, board, dotsMid, bigClock, weather, word, setLanguage, music, musicLines, alarm, clear, clearLines, dots, dot, wide, clock, glow, BIG, BOLT, YELLOW, SMALL, WHITE, BLUE, LOW, GREEN }')();
 
 function png(file, w, h, at) { // at(x, y) = colour as 0xRRGGBB, or -1 for none
   const seen = new Map(), rows = Buffer.alloc((w + 1) * h);
@@ -90,4 +90,23 @@ const W = 4 * 256 + 3 * 24, H = 2 * 320 + 24;
 png(path.join(root, 'docs/front.png'), W, H, (x, y) => {
   const i = x % 280, j = y % 344;
   return i < 256 && j < 320 ? eight[Math.floor(y / 344) * 4 + Math.floor(x / 280)][(j >> 1) * 128 + (i >> 1)] : -1;
+});
+
+// For the changelog, three times as big: what is new, as it looks. CHANGELOG.md has them as <img> lines
+const shown = (name, draw) => { const px = pixels(draw); png(path.join(root, 'docs/new-' + name + '.png'), 384, 480, (x, y) => px[Math.floor(y / 3) * 128 + Math.floor(x / 3)]); };
+const said = (who, body) => c => D.textPage(c, t, D.textLines(who, body, 'WhatsApp'), 0, D.ago(t - 60000, +t), '#22c55e', 'WhatsApp');
+shown('group', message('\u{1F35F}: Ana', 'WhatsApp', '#22c55e', ''));
+shown('group-text', said('\u{1F35F}: Ana', 'Tonight? \u{1F355}\u{1F37A}'));
+shown('group-word', message('\u{1F951}: Ana', 'WhatsApp', '#22c55e', ''));
+shown('messages', said('Mia', ['Hi', 'Are you home?', 'I am there in 10 minutes']));
+shown('key-before', message('Mia', 'WhatsApp', '#22c55e', ''));
+shown('key-after', said('Mia', 'Are you home?'));
+// The emojis of 2.3.2, eight in a row, a dot 6 px big
+const fresh = D.EMOJI.slice(10, 34), dark = 0x000000, sheet = { w: 8 * 22 + 4, h: 3 * 22 + 4 };
+const tints = { y: 0xffd02e, k: 0, w: 0xffffff, b: 0x5ab9ff, r: parseInt(D.LOW.slice(1), 16), o: 0xff8a1f, s: 0xffc83d, g: parseInt(D.GREEN.slice(1), 16), p: 0xff8fb3, n: 0xb5713a, d: 0xa8a8a8 };
+png(path.join(root, 'docs/new-emojis.png'), sheet.w * 6, sheet.h * 6, (x, y) => {
+  const a = Math.floor(x / 6) - 4, b = Math.floor(y / 6) - 4, i = Math.floor(a / 22), j = Math.floor(b / 22), k = (a - i * 22) >> 1, l = (b - j * 22) >> 1;
+  if (a < 0 || b < 0 || k > 8 || l > 8) return dark;
+  const ch = fresh[j * 8 + i].rows[l].charAt(k);
+  return ch === '.' ? dark : tints[ch];
 });

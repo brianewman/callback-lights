@@ -73,11 +73,19 @@ const articles = entries.map((entry, n) => {
   if (!head) throw new Error('CHANGELOG.md, heading not understood: ## ' + entry.split('\n')[0]);
   const [, v, year, m, day, title] = head;
   news.push(v + (lines.includes('<!-- serious -->') ? '!' : '') + ' ' + title);
-  let html = '', list = false;
+  let html = '', list = false, shown = false;
   const close = () => { if (list) html += '      </ul>\n'; list = false; };
   for (const line of lines) {
     if (!line.trim() || line === '<!-- serious -->') continue;
-    if (line.startsWith('### ')) {
+    const img = /^<img src="docs\/([\w.-]+\.png)" width="(\d+)" alt="([^"<>]+)">$/.exec(line);
+    if (!img && shown) { html += '      </div>\n'; shown = false; }
+    if (img) { // pictures one after the other stand in a row
+      close();
+      const size = fs.readFileSync(path.join(docs, img[1])).subarray(16, 24), w = size.readUInt32BE(0), h = size.readUInt32BE(4);
+      if (!shown) html += '      <div class="shown">\n';
+      shown = true;
+      html += `        <img${w > h ? ' class="wide"' : ''} src="${img[1]}" width="${img[2]}" height="${Math.round(img[2] * h / w)}" alt="${img[3]}">\n`;
+    } else if (line.startsWith('### ')) {
       close();
       const word = line.slice(4).trim();
       if (!PARTS.includes(word)) throw new Error('CHANGELOG.md, unknown part: ' + line);
@@ -89,6 +97,7 @@ const articles = entries.map((entry, n) => {
     } else { close(); html += `      <p>${inline(line)}</p>\n`; }
   }
   close();
+  if (shown) html += '      </div>\n';
   return `  <article class="entry wrap" id="v${v}">
     <div>
       <h2 data-dots>${v}</h2>

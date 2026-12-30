@@ -798,7 +798,7 @@ Rectangle {
         if (list.length) p.whens = list.map(function(m) { return m.when })
         if (list.length < 2) return
         for (i = 1; i < list.length; i++) if (list[i].by !== list[0].by) many = true
-        if (many) p.title = parted(p.who)[1]
+        if (many) p.title = D.crowd(D.latin(parted(p.who)[1]).trim())
         p.texts = list.map(function(m) { return many && m.by ? m.by.split(/\s+/)[0] + ": " + m.words : m.words })
     }
     // How many came from one person: the apps keep one notice for a chat and only change it, so each

@@ -4,6 +4,20 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.3.2 (2026-12-30): Groups named with an emoji, and 24 new emojis
+
+### Fixed
+- **A group whose name is only an emoji** looked like a message sent to you alone, because the front screen leaves emojis out of names. Now the emoji is above the name of the person, also on the page with the text. If there is no picture for it yet, it says GROUP.
+
+<img src="docs/new-group.png" width="192" alt="A WhatsApp message from Ana in a group named with the fries emoji: small fries in dots above her name">
+<img src="docs/new-group-text.png" width="192" alt="The text of a message in that group: the fries beside the WhatsApp sign, Ana below, and TONIGHT? with a pizza and a beer">
+<img src="docs/new-group-word.png" width="192" alt="A message from Ana in a group named with an emoji that has no picture: GROUP above her name">
+
+### New
+- **24 more emojis in dots**, for such groups and in the text of messages: fries, pizza, burger, beer, coffee, wine, cake, football, basketball, car, house, dog, cat, music, game controller, sun, moon, star, plane, rocket, crown, skull, flower and money.
+
+<img src="docs/new-emojis.png" width="560" alt="The 24 new emojis, drawn in dots">
+
 ## 2.3.1 (2026-12-30): Straight into the chat
 
 ### Fixed
@@ -13,6 +27,8 @@ To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it c
 
 ### New
 - **Every message, not just the last one**: when several messages of one chat are waiting, the front screen now shows them one under the other, in the order they came, each with a small blue mark. If they do not all fit, volume up goes on to the next ones, on up to three pages. When you have read them and another one comes, the page opens at the new one. In a group it says who wrote which. For this Lights reads the messages that wait, only while **Message text** is on; they are kept in memory only and not sent anywhere.
+
+<img src="docs/new-messages.png" width="192" alt="Three messages of Mia, one under the other, each with a small blue mark">
 - **Open phone, To message**: open the phone while a message is on the front screen and you are in that chat at once. Off until you turn it on under **Front screen**, **Messages**, **Open phone**. Thanks to brianewman.
 - **A notice about new versions**: Lights asks you once whether it should tell you when a new version is out. The notice is silent, turns on no lights and says what is new. You can turn it on or off under **Updates**.
 
@@ -23,6 +39,9 @@ To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it c
 
 ### New
 - **Message text, After a key**: the closed phone first shows only who wrote and in which app, and volume up shows the text. So nobody nearby reads it before you do. When something new comes in that chat, its text waits for the key again. Thanks to brianewman.
+
+<img src="docs/new-key-before.png" width="192" alt="First only who wrote: Mia, in WhatsApp">
+<img src="docs/new-key-after.png" width="192" alt="After volume up: the text of the message">
 - **Hold volume up on a message** and the next page comes at once, whatever is left to read. Thanks to brianewman.
 
 ### Changed
@@ -41,6 +60,8 @@ To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it c
 ### New
 - **Message text on the front screen**. Turn it on under **Front screen**, **Message text**, and the closed phone shows what the message says, who wrote it and how long ago. A long one goes on with volume up, on up to three pages, and a short one, such as OK, is big and in the middle. Hidden until you turn it on. Thanks to brianewman.
 - **Emojis in dots** in the text of a message: the most used ones, in colour. Others are left out.
+
+<img src="docs/messages.png" width="548" alt="Four messages on the front screen: OK in big letters, SEE YOU with two emojis, a face with hearts for eyes, and a longer message with emojis in the text">
 - **Exceptions in quiet hours**: choose apps that light up at night too, under **Notifications**, **Quiet hours**, **Exceptions**. With the helper, calls, missed calls and SMS can be chosen as well, and the front screen lights up for them too. Thanks to Educational_Ad_5728.
 - **Lights in Czech**: the app, the front screen and the keypad switch in the top menu. Press the right key, **Language**, on the first page. More languages are coming. Thanks to 72ka.
 
@@ -155,6 +176,8 @@ To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it c
 - Clearer steps after **Download**: the white browser page stays empty, which is normal. The file is in **Files**, **Downloads**.
 
 ## 2.0 (2026-12-22): A front screen in retro dots
+
+<img src="docs/front.png" width="548" alt="Eight pages of the front screen: clock, message, clearing a message, missed call, music, weather, alarm and call">
 
 ### New
 - **Front screen** (needs the helper): the outer screen of the closed phone in retro dots, with clock, messages, missed calls, calls, music, weather, alarm and charging. It is off until you turn it on in Lights, and turning it off brings back the phone's own screen.

@@ -135,6 +135,9 @@ td { color: var(--muted) }
 .entry p { max-width: 36em }
 .entry h3 + p { margin-top: 12px }
 .entry strong { color: #fff; font-weight: 400 }
+.shown { display: flex; flex-wrap: wrap; gap: 14px; margin: 18px 0 22px; max-width: 684px }
+.shown img { display: block; height: auto; max-width: calc((100% - 28px) / 3); border: 1px solid #343a3e; border-radius: 10px }
+.shown img.wide { max-width: 100% }
 
 /* the battery tests: two bars to compare, in dots of 6 px; --n dots make one block, eight blocks the longest bar */
 .more { margin: 22px 0 }

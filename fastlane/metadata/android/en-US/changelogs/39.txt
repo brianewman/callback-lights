@@ -1,0 +1,1 @@
+A group whose name is only an emoji now shows it on the front screen, instead of looking like a message to you alone. And 24 new emojis in dots.
