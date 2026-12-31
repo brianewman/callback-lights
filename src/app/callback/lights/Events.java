@@ -67,6 +67,7 @@ class Events {
       case "missed": if (v.equals("on")) once(c, MISSED, caller); else Player.stop(MISSED); break;
       case "sms": once(c, SMS, ""); break;
       case "lock": if (v.equals("unlocked")) Player.read(SMS); break;
+      case "alarm": Player.alarm(v.equals("on")); break;
       case "charger": plugged = v.equals("on"); if (plugged) Player.stop(LOW); else full = false; battery(c, true); break;
       // Stays "full" until unplugged, or 99 % would start it all over.
       case "battery":

@@ -330,7 +330,7 @@ public class Main extends Activity {
   /** What the front screen shows and what the volume keys do there: picture, name, words. */
   static final String[][] PAGES = {
     {"clock", "Clock", "Date, time, battery, signal.", "Volume up: next page.", "Volume down: page before."},
-    {"message", "Messages, missed calls", "Volume down: clear it.", "It asks first: down again is", "yes, up is no."},
+    {"message", "Messages, missed calls", "Volume down: clear it. It asks", "first: down is yes, up is no.", "Held: the page before."},
     {"call", "Calls", "Who is calling, also from", "WhatsApp and other apps.", "Open the phone to answer."},
     {"alarm", "Alarm", "When it rings, volume up or", "down snoozes it. You set it", "in the phone's own Clock."},
     {"music", "Music", "Volume keys: next song, song", "before. Held: other pages.", "Or the volume: see Music."},

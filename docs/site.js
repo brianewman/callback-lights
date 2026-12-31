@@ -125,7 +125,7 @@
       clearTimeout(skipTimer); skipTimer = setTimeout(function () { skip = 0; }, 700);
       return;
     }
-    if (way < 0 && (at === 'message' || at === 'missed')) { go(function () { mode = 'ask'; asked = performance.now(); }, 1); return; }
+    if (way < 0 && !held && (at === 'message' || at === 'missed')) { go(function () { mode = 'ask'; asked = performance.now(); }, 1); return; }
     turn(way);
   }
 
@@ -150,7 +150,7 @@
     sc.drawImage(b, 0, 0);
   }
 
-  // the two keys: a short press, or held (on music: the next page instead of the next song)
+  // the two keys: a short press, or held (on music and messages: the page changes)
   var down = {};
   function keyDown(way, button) {
     if (down[way]) return;

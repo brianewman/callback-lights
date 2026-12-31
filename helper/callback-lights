@@ -366,6 +366,8 @@ parse() {
       *member=charger_state_ind*) what=charger ;;
       *member=battery_status_ind*) what=battery ;;
       *member=tklock_mode_ind*) what=lock ;;
+      # An alarm rings (0), is on the screen without sound (2), or is gone (1). The phone has its own light for it.
+      *member=visual_reminders_status*) what=alarm ;;
       *member=req_led_pattern_activate*) what=on ;;
       *member=req_led_pattern_deactivate*) what=off ;;
       *interface=org.ofono.MessageManager*member=IncomingMessage*) what=; want=sender; tell sms "$(date +%s)" ;;
@@ -378,6 +380,9 @@ parse() {
       # Sound moved to another output: the Tweaks page shows where.
       # Each change comes as a name and its type; the one marked active (1 << 27) and output (1) is it.
       *member=AudioRouteChanged*) what=routed ;;
+      int32*)
+        [ "$what" = alarm ] && case "${line##* }" in 0|2) tell alarm on ;; *) tell alarm off ;; esac
+        what= ;;
       uint32*)
         if [ "$what" = routed ] && [ -n "$rname" ]; then
           [ $(( ${line##* } & 134217729 )) = 134217729 ] && tell route "$rname"
@@ -417,4 +422,5 @@ dbus-monitor --system "${R}'req_led_pattern_activate'" "${R}'req_led_pattern_dea
   "type='signal',interface='org.ofono.MessageManager',member='IncomingMessage'" \
   "type='signal',interface='org.ofono.VoiceCallManager',member='CallAdded'" \
   "type='signal',interface='net.connman.Manager',member='PropertyChanged'" \
-  "type='signal',interface='org.nemomobile.Route.Manager',member='AudioRouteChanged'" | parse
+  "type='signal',interface='org.nemomobile.Route.Manager',member='AudioRouteChanged'" \
+  "type='signal',interface='com.nokia.voland.signal',member='visual_reminders_status'" | parse

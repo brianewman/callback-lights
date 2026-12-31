@@ -317,7 +317,7 @@ Rectangle {
         sound()
         if (!lit || busy || Date.now() - litSince < 100) return     // the press that lit it
         var asleep = over
-        reading = ""
+        reading = wiping = ""
         stay()
         touched = Date.now()
         handled = true
@@ -329,11 +329,12 @@ Rectangle {
         else if (asking) answer(way)
         else if (page.source === "DotsMusic.qml") { songWay = way; hold.restart() }
         else if (way > 0 && more()) { reading = page.id + " " + page.when; hold.restart() }
-        else if (way > 0 || !offer()) turn(way)
+        else if (way < 0 && clearable()) { wiping = page.id + " " + page.when; hold.restart() }
+        else turn(way)
     }
     function turn(way) { finish(); index = (Math.min(index, pages.length - 1) + way + pages.length) % pages.length }
     property int songWay: 0             // the key held on the music page, until it is known if long
-    Timer { id: hold; interval: 500; onTriggered: { var w = root.reading ? 1 : root.songWay; root.songWay = 0; root.reading = ""; root.turn(w) } }
+    Timer { id: hold; interval: 500; onTriggered: { var w = root.reading ? 1 : root.wiping ? -1 : root.songWay; root.songWay = 0; root.reading = root.wiping = ""; if (w) root.turn(w) } }
     // Volume up on a message with more to read: pressed, the text or its next part; held, the next page
     property string reading: ""         // the one the key was pressed on, until it is known if long
     function more() { return !!page.sealed || !!letter && part + 1 < letter.parts }
@@ -344,11 +345,20 @@ Rectangle {
         if (busy || alarmState > 0 || asking || it !== page.id + " " + page.when || !more()) return       // something else is there by now
         if (page.sealed) { opened = it; part = 0 } else part++
     }
+    // Volume down on one that can be cleared: pressed, CLEAR?; held, the page before, as everywhere else
+    property string wiping: ""          // the one the key was pressed on, until it is known if long
+    function asks() {
+        var it = wiping
+        wiping = ""
+        hold.stop()
+        if (!asking && it === page.id + " " + page.when) offer()           // else something else is there by now
+    }
     // While music plays each press goes here first: the volume stays as it is, until the press proves to be for it
     function sound() { if (plays && shut && !busy && volume.item) volume.item.press() }
     function release() {
         if (volume.item) volume.item.release()
         if (reading) { read(); return }
+        if (wiping) { asks(); return }
         if (!songWay) return
         var way = songWay
         songWay = 0
@@ -380,10 +390,15 @@ Rectangle {
     property real slide: 0              // px: 0 = the page, 128 = the question, 256 = the page after it
     readonly property bool calm: lit && shut && !busy && alarmState === 0
     onCalmChanged: if (!calm) drop()
-    function offer() {
+    function clearable() {
         var p = page
         if (!calm || !p.all) return false
         for (var i = 0; i < p.all.length; i++) if (!p.all[i].n || !p.all[i].n.userRemovable) return false      // the app wants it to stay
+        return true
+    }
+    function offer() {
+        var p = page
+        if (!clearable()) return
         if (slide > 128) { slider.stop(); slide = 0 }
         clearing = p
         removing = cleared = false
@@ -391,7 +406,6 @@ Rectangle {
         askedAt = Date.now()
         rest = 1
         slideTo(128)
-        return true
     }
     function answer(way) {
         if (cleared) { onward(); return }                           // seen: go on

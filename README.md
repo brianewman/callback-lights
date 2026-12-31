@@ -138,7 +138,7 @@ Remove **Lights helper** from the phone's app grid, like any other app. The phon
 - only if you turn on **Front screen**: shows its own page on the outer screen instead of the phone's, and runs two small services for it (volume keys and charger cable). Turning it off, or removing the helper, brings the phone's own back
 - adds the switch **Keypad light (Lights)** to the phone's list for the top menu. It shows there only if you turn it on
 - adds the **Lights helper** icon, which is there only so that you can remove the helper
-- switches off seven of the phone's own light patterns (incoming call, missed call, SMS, chat message, charging, battery full, battery low), so the two don't fight over the lights
+- switches off seven of the phone's own light patterns (incoming call, missed call, SMS, chat message, charging, battery full, battery low), so the two don't fight over the lights. The phone's light for a ringing alarm stays as it is: Lights waits while an alarm rings and goes on afterwards
 - only if you choose it on the Tweaks page: turns IPv6 off for your Wi-Fi networks. Removing the helper turns it back on for the networks in range
 - only if you choose it on the Tweaks page: turns the phone's own blue light for chats back on, or asks the phone to prefer the speaker or Bluetooth for sound. Removing the helper lets the phone decide again
 - only if you choose it on the Tweaks page: turns the phone's own **Keypad backlight** setting on or off, and runs a small program that makes that light weaker while it is on. The brightness is kept in `/var/lib/callback-lights` too, so that it is right already where you type the first password after a restart. Removing the helper stops the program, and the light is at full again
@@ -154,7 +154,7 @@ With the phone closed, the volume keys do this (**Help** on the Front screen pag
 | | Volume up | Volume down |
 |---|---|---|
 | Clock, weather and other pages | next page | previous page |
-| Message or missed call | the text or the rest of it, then next page; held: next page | asks **CLEAR?** Volume down again clears it, volume up or waiting keeps it |
+| Message or missed call | the text or the rest of it, then next page; held: next page | asks **CLEAR?** Volume down again clears it, volume up or waiting keeps it; held: previous page |
 | Music | next song, held: next page | previous song, held: previous page |
 | Music, with **Keys: volume** | louder, held: next page | quieter, held: previous page |
 | Alarm | snooze | snooze |

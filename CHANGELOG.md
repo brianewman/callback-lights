@@ -4,6 +4,14 @@ What changed in Lights, newest first. The website shows the same text: https://h
 
 To update with the helper, install the new `lights-helper.rpm`: since 1.9.4 it carries the app too. Without the helper, install the new `lights.apk`. Your settings stay.
 
+## 2.3.3 (2026-12-31): Alarms first
+
+### Fixed
+- **The lights no longer flicker while an alarm rings.** The phone has its own light for a ringing alarm, and Lights was writing to the same five lights at the same time. Now Lights waits until the alarm is over. If something is still unread then, its light comes back. This needs the helper.
+
+### Changed
+- **Front screen, messages and missed calls**: volume down held shows the previous page, as on the other pages. A short press still asks CLEAR?
+
 ## 2.3.2 (2026-12-30): Groups named with an emoji, and 24 new emojis
 
 ### Fixed

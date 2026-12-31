@@ -265,8 +265,27 @@ class Player {
     h.postDelayed(TICK, !still ? 40 : Math.max(1, Math.min(Math.min(end - t, 60000), round > 0 ? Math.min(turn, round) - t : 60000)));
   }
 
+  /** While an alarm rings the phone's own light for it has the five lamps: two that write there at once only flicker.
+   *  What plays here goes on unseen, and is lit again a moment after the phone has put its own out. */
+  static volatile boolean alarm;
+  static final long ALARM_MAX = 30 * 60000;             // in case nobody says that it ended
+  static final Runnable CLEAR = () -> {
+    alarm = false;
+    Log.i("Lights", "alarm over");
+    if (key == null) for (int i = 0; i < 5; i++) set(i, 0);
+    else { h.removeCallbacks(TICK); tick(); }
+  };
+  static void alarm(boolean on) {
+    h.post(() -> {
+      if (!on && !alarm) return;
+      h.removeCallbacks(CLEAR);
+      if (on && !alarm) { alarm = true; Arrays.fill(now, -1); Log.i("Lights", "alarm"); }
+      h.postDelayed(CLEAR, on ? ALARM_MAX : 1000);
+    });
+  }
+
   static void set(int lamp, int v) {
-    if (now[lamp] == v) return;
+    if (alarm || now[lamp] == v) return;
     try (FileOutputStream f = new FileOutputStream(FILE)) {
       f.write(String.format("0x%02x 0x%02x\n", lamp, v).getBytes());
       now[lamp] = v;
